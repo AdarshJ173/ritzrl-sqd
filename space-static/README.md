@@ -4,8 +4,7 @@ emoji: ⚛️
 colorFrom: indigo
 colorTo: gray
 sdk: static
-app_build_command: npm run build
-app_file: dist/index.html
+app_file: index.html
 pinned: false
 short_description: Learned vs heat-bath selection in quantum diagonalization
 ---
@@ -13,9 +12,9 @@ short_description: Learned vs heat-bath selection in quantum diagonalization
 # RitzRL-SQD
 
 The interactive explorer for a pre-registered test of learned configuration
-selection in sample-based quantum diagonalization (SQD). This static Space has
-no Gradio or Streamlit: at build time `build.mjs` copies the site from the
-public GitHub repository, so it shows the same pages and data as the repository.
+selection in sample-based quantum diagonalization (SQD). This is a free static
+Space with no Gradio or Streamlit; it shows the explorer published from the
+public GitHub repository.
 
 - Code, paper and raw runs: https://github.com/AdarshJ173/ritzrl-sqd
 - Site: https://adarshj173.github.io/ritzrl-sqd/
