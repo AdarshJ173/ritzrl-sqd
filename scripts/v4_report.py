@@ -78,10 +78,40 @@ def recall_table(recs, rsel=None):
     return "\n".join(out)
 
 
+def oracle_tables(path):
+    recs = load(path)
+    keys = ["weight_oracle", "start_fill", "pt2", "swap", "hb", "hb_swap"]
+    head = ["FCI-weight top-B", "start + heaviest", "PT2 growth", "PT2 growth + swap", "heat-bath growth", "heat-bath growth + heat-bath swap"]
+    out = []
+    for x in recs:
+        out.append(f"\n## Same-size headroom, N2 {x['r']} Å, seed {x['seed']}, {x['p']:.0%} noise (mHa)\n")
+        out.append("| Strings | " + " | ".join(head) + " |")
+        out.append("|---" * (len(head) + 1) + "|")
+        for row in x["rows"]:
+            out.append(f"| {row['B']} | " + " | ".join(f"{row[k]:.2f}" for k in keys) + " |")
+        ex = x.get("exact")
+        if ex:
+            out.append(f"\n### Exact one-step drops at {x['exact_at']} strings, {x['r']} Å\n")
+            out.append(f"Outside strings: {ex['n_outside']}. Spearman (PT2 score vs exact drop): {ex['spearman']:.3f}.\n")
+            out.append("| | @10 | @20 | @50 | @100 | share of total exact drop |")
+            out.append("|---|---|---|---|---|---|")
+            out.append("| PT2 top-k overlap with exact top-k | " + " | ".join(f"{ex[f'pt2_vs_exact_overlap@{t}']:.0%}" for t in (10, 20, 50, 100)) + " | |")
+            for name in ("hb8", "hb32", "hball"):
+                out.append(f"| {name} pool ({ex[name + '_pool']} strings) contains exact top-k | "
+                           + " | ".join(f"{ex[f'{name}_recall_exact@{t}']:.0%}" for t in (10, 20, 50, 100))
+                           + f" | {ex[name + '_exact_drop_share']:.1%} |")
+            out.append(f"\nAdding PT2's top 10 lowers E by {ex['round_drop_pt2_top10_mha']:.3f} mHa; "
+                       f"adding the exact top 10 lowers it by {ex['round_drop_exact_top10_mha']:.3f} mHa.")
+    return "\n".join(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("grow")
+    ap.add_argument("--oracle", nargs="*", default=[])
     a = ap.parse_args()
+    for path in a.oracle:
+        print(oracle_tables(path))
     recs = load(a.grow)
     t, by, ns = err_table(recs)
     print("## Mean error vs FCI (mHa)\n")
