@@ -146,3 +146,12 @@ each verdict is reported per target with no best-of selection.
   (250 checkpoints, max |diff| = 0). The bug needed rotated copies of a space in one process, which
   only the Track D pilot made. Output: results/v5/raw/repro_5seed_cachefix.json.
 - scripts/v5_report.py (scoring only, no runner change) implements the pre-registered rules.
+
+## 11:48 UTC Confirmatory run done (once, 60/60 jobs), pod stopped
+- Scored with scripts/v5_report.py: results/v5/metrics/confirm.md; per-geometry summary
+  results/v5/metrics/confirm_summary.json. Raw JSON and data/v5c uploaded to the HF dataset.
+- Passed: T1 for natorb+HB+ASCI and natorb+PT2 at 80/160/240 on N2; stretch (1.146 <= 1.60);
+  T3 for natorb+HB on N2. Failed: T4 wall-clock, attain at 160/240, T3/T4 and 240-string T1 on HF/CO,
+  Q quantum value. Write-ups: phase5_results.md, phase5_attribution.md, phase5_failure_analysis.md.
+- Phase 4 held-out verdicts written: phase4_results.md, phase4_failure_analysis.md.
+- Pod c6pk8sc5r4zg2p stopped (EXITED), not deleted.
