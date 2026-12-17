@@ -1,0 +1,59 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,url}
+\usepackage[hidelinks]{hyperref}
+\input{numbers}
+
+\begin{document}
+\title{When Do Quantum Samples Help Selected Configuration Interaction?\\ A Noise-Controlled Benchmark of Learned and Perturbative SQD}
+
+\author{\IEEEauthorblockN{Team Imposter}
+\IEEEauthorblockA{WoxHack 2026, problem statement 2.1\\
+Code and data: \url{https://github.com/AdarshJ173/ritzrl-sqd}}}
+
+\maketitle
+
+\begin{abstract}
+Sample-based quantum diagonalization (SQD) builds a small configuration-interaction subspace from bitstrings measured on a quantum computer and diagonalizes the Hamiltonian classically inside it. Its accuracy depends entirely on which configurations it keeps. We ask a narrow, falsifiable question: at a fixed subspace budget, does starting from noisy quantum samples, or choosing new configurations with a learned policy, beat a purely classical selected-CI that never sees a quantum sample? We study N$_2$/cc-pVDZ in a CAS(10e,12o) active space (792 strings per spin, 627{,}264 determinants) at \NumNRs{} bond lengths from 0.9 to 3.0\,\AA, \NumNNoise{} readout-noise levels and \NumNSeeds{} seeds, against exact FCI at every geometry, and repeat the protocol on H$_2$O. We compare plain SQD, Epstein--Nesbet (PT2) acquisition grown from the quantum start, the same acquisition grown from two classical starts, a classical selected CI from Hartree--Fock, and a selector trained with group-relative policy optimization (GRPO) on the Rayleigh--Ritz energy drop, frozen and tested on bond lengths it never saw. \NumAbstractResult{} All numbers in this paper are produced by scripts in the repository from the deposited raw results.
+\end{abstract}
+
+\begin{IEEEkeywords}
+sample-based quantum diagonalization, selected configuration interaction, reinforcement learning, benchmarking, nitrogen dissociation
+\end{IEEEkeywords}
+
+\section{Introduction}
+In SQD a shallow circuit, typically a local unitary cluster Jastrow (LUCJ) ansatz~\cite{motta2023lucj}, is sampled, the noisy bitstrings are repaired by configuration recovery, and the Hamiltonian is diagonalized in the span of the kept configurations~\cite{kanno2026qsci,robledo2025sqd}. The energy is variational whatever the noise, so noise only costs accuracy through the choice of subspace. That choice is a selection problem, and selected configuration interaction has solved it classically for fifty years~\cite{huron1973cipsi,holmes2016hci}.
+
+Whether the quantum sampler beats classical selection at matched subspace size is contested. Reinholdt \emph{et al.}~\cite{reinholdt2025critical} identified critical limitations of quantum-selected CI, and a 2026 review~\cite{bonilla2026review} found no reproducible same-active-space molecular result where the sampler, or a machine-learning augmentation of it, beats classical selected CI. Learned selectors keep appearing: IBM trains a per-molecule policy with GRPO on subspace energy (SERL) across 760 molecules~\cite{born2026serl}, and TGen-SQD trains a transferable generator by likelihood and freezes it for new geometries~\cite{mishu2026tgen}. We do not claim either idea.
+
+Our contribution is a controlled benchmark that isolates the two places a quantum computer or a learned model could add value: the \emph{start} of the subspace (quantum samples versus classical guesses) and the \emph{growth rule} (perturbative acquisition versus a learned policy). Every comparison is at a matched number of strings, against exact FCI, over seeds and a dissociation curve, with a test written down before the selector was evaluated.
+
+\section{Methods}
+\subsection{Systems and references}
+N$_2$ uses cc-pVDZ with a CAS(10e,12o) active space from restricted Hartree--Fock orbitals (PySCF~\cite{sun2018pyscf}); there are 792 $\alpha$ strings and 792 $\beta$ strings. H$_2$O uses 6-31G with CAS(8e,10o) (210 strings per spin) and symmetric O--H stretches at a fixed HOH angle. Exact FCI in the active space is the reference at every geometry; we also report HF and CCSD.
+
+\subsection{Subspaces and energies}
+A subspace is a set $S$ of strings used for both spins; the determinant space is $S\otimes S$ and the energy is the lowest Rayleigh--Ritz eigenvalue in it. A budget of $k$ strings therefore means $k^2$ determinants. The default budget is 40 start strings plus 4 rounds of 10, i.e.\ 80 strings (6{,}400 determinants, 1.0\% of the N$_2$ space); the budget sweep uses 40, 120 and 160 strings.
+
+\subsection{Quantum sampler and noise}
+The LUCJ state (two repetitions, initialized from CCSD amplitudes) is simulated exactly with ffsim and sampled with 20{,}000 shots per geometry; each seed uses a different random half (10{,}000 shots). Readout noise flips each measured bit independently with probability $p\in\{\NumNoiseList\}$. This is a readout-only model: gate noise is not simulated, and because the circuit is classically simulated nothing here bears on quantum advantage. Samples with the wrong electron count are repaired by configuration recovery against the running occupation profile.
+
+\subsection{Methods compared}
+\emph{Plain SQD} adds strings by taking more recovered samples. \emph{PT2 acquisition} starts from the 40 most frequent recovered strings and, each round, adds the 10 strings with the largest Epstein--Nesbet second-order contribution summed over the current determinants. \emph{PT2, classical start} runs the same rounds from the 40 strings with the lowest closed-shell diagonal energy; \emph{PT2, random start} from 39 random strings plus Hartree--Fock. \emph{Classical selected CI} grows from the Hartree--Fock string alone by the same PT2 rule and never uses a sample. The \emph{RitzRL selector} replaces the PT2 ranking by a Plackett--Luce policy over candidate strings with ten features per candidate (standardized log PT2 score, PT2 rank, quantum sample frequency, whether the sampler saw it at all, likelihood under the subspace occupations, excitation rank from HF, diagonal energy gap, distance to the nearest subspace string, subspace size and the Hartree--Fock weight); its score is $\beta z(\log \mathrm{PT2}) + \mathrm{MLP}$ with the last layer zero at initialization, so the untrained policy equals PT2-greedy. It is trained with GRPO~\cite{shao2024grpo} (group size 8, batch 8, 150 steps) with reward equal to the energy drop in mHa, on five training bond lengths only (1.0, 1.3, 1.6, 1.9, 2.2\,\AA), then frozen.
+
+\subsection{Pre-registered test}
+Before evaluation we fixed the held-out bond lengths 1.15, 1.45, 1.75, 2.05 and 2.4\,\AA{} and the criterion: at 5\% readout noise and 80 strings, the frozen selector must have a lower mean error than both PT2 acquisition and classical selected CI on at least 4 of the 5 held-out bond lengths. 2.4\,\AA{} lies outside the training range and is an extrapolation. With five geometries even 5/5 wins gives a one-sided sign-test $p=0.031$, and 4/5 gives $p=0.19$, so passing would be suggestive, not conclusive.
+
+\subsection{Statistics}
+For every method, bond length and noise level we report the mean, standard deviation, median, interquartile range and a bootstrap 95\% interval of the mean over seeds, and the fraction of runs within chemical accuracy (1.594\,mHa). Paired comparisons match seeds; we report per-geometry win counts, a one-sided sign test over geometries, a Wilcoxon signed-rank test over all geometries and Cliff's $\delta$.
+
+\input{results}
+
+\section{Limitations}
+The quantum sampler is simulated, so the study says nothing about hardware. Noise is readout-only. The tensor-product subspace ($S\otimes S$) restricts every method in the same way; an unrestricted determinant selection would favor classical selected CI further. Classical selected CI here uses the same restricted string space and the same PT2 rule, so it is a strong but not state-of-the-art baseline. Budgets are matched in strings, not in wall time: PT2 acquisition and the selector both need PT2 scores (about 1\,s per round on N$_2$), and the selector adds a small network evaluation. Five held-out geometries limit statistical power.
+
+\section{Reproducibility}
+\texttt{scripts/run\_matrix.py} runs the whole matrix on one machine with every core; \texttt{scripts/stats.py} computes every statistic; \texttt{scripts/paper\_numbers.py} writes every number in this paper. The frozen selector is \texttt{results/selector\_n2/model.pt}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}
