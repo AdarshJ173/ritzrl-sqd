@@ -59,3 +59,32 @@ error than BOTH the PT2 acquisition arm and classical selected CI on at least
 4 of the 5 held-out bond lengths. We also report the paired seed-by-seed
 difference against PT2 (15 pairs) with a sign test. A smaller win that does not
 meet this bar is reported as not meeting it.
+
+---
+
+## Test 2 result (written 2026-12-17 08:05 UTC, after the RTX 5090 run)
+
+**Verdict: FAILED.** Data: `results/matrix_n2.json` (1,358 runs, 0 failed), statistics `results/stats_n2.json`.
+
+Deviation from the text above: the run used seeds 0-4 (5 seeds, not 3) and also
+noise 0, 0.5%, 1% and 3%. The criterion is unchanged and is judged at noise 0.05.
+
+Mean final error (mHa) at noise 0.05, 80 strings, 5 seeds, held-out bond lengths:
+
+| r (A) | PT2 acquisition | classical SCI | frozen selector |
+|---|---|---|---|
+| 1.15 | 3.57 | 3.53 | 3.57 |
+| 1.45 | 7.23 | 7.09 | 7.23 |
+| 1.75 | 13.41 | 14.42 | 13.43 |
+| 2.05 | 18.40 | 22.44 | 18.41 |
+| 2.4 | 20.37 | 15.66 | 20.65 |
+
+- Selector better than PT2 on 0 of 5 held-out bond lengths (sign test p = 1.000).
+  Mean paired differences are 0.000, +0.002, +0.022, +0.016 and +0.28 mHa: the
+  selector reproduces PT2 acquisition almost exactly.
+- Selector better than classical SCI on 2 of 5 (1.75 and 2.05 A; sign test p = 0.8125).
+  PT2 acquisition from the quantum start wins on the same two, so this is not the selector's doing.
+- The bar was both comparisons on at least 4 of 5. Not met.
+
+Reading: with single-string features and a one-step energy-drop reward, GRPO
+learned a policy that is PT2 acquisition. This result stands as reported.
