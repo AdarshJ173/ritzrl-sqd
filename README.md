@@ -70,6 +70,13 @@ python scripts/run_matrix.py --mol N2 --rs 1.15,1.45,1.75,2.05,2.4 --noise 0.05 
 python scripts/a3_verdict.py results/my_run.json
 ```
 
+To serve the explorer plus a read-only JSON API over every raw run (standard-library Python, port 7860):
+
+```bash
+docker build -t ritzrl-sqd space && docker run -p 7860:7860 ritzrl-sqd
+# then: curl "localhost:7860/api/compare?file=a3_n2_80&a=hb&b=rl3&p=0.05"
+```
+
 ## Prior work this builds on
 
 GRPO on SQD subspace energy, per molecule (IBM, [arXiv 2612.18880](https://arxiv.org/abs/2612.18880)); transferable generative SQD trained by likelihood ([arXiv 2611.16080](https://arxiv.org/abs/2611.16080)); heat-bath CI (Holmes, Tubman and Umrigar, 2016). This repository does not claim those ideas.
