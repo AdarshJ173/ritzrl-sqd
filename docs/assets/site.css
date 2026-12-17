@@ -104,3 +104,11 @@ footer{max-width:1200px;margin:40px auto 0;padding:24px clamp(16px,4vw,48px) 48p
 .fact .big{font-size:30px;font-weight:650;letter-spacing:-.02em;margin:0 0 6px;color:var(--ink)}
 .fact p{margin:0 0 10px;font-size:14px}
 .fact .src{font-size:12.5px;color:var(--ink3);margin:0}
+.ledger.num td:not(:first-child),.ledger.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.ledger caption{caption-side:top;text-align:left;color:var(--ink2);font-size:13px;padding:0 0 6px}
+.ledger tr.hl td{font-weight:600}
+.tests h3{margin:24px 0 6px;font-size:16px}
+.tests ul{padding-left:20px;line-height:1.6}
+.tests figure.panel{margin:16px 0}
+.grid.two>div{overflow-x:auto}
+.ledger.num td:first-child{font-family:inherit;width:auto}

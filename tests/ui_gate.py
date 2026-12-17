@@ -91,6 +91,12 @@ def main():
             problems.append("benchmarks #finding not filled")
         if pg.eval_on_selector_all("#perbond svg circle", "c => c.length") < 5:
             problems.append("#perbond has fewer than 5 points")
+        for sec in ("#natural-orbitals", "#hardware"):
+            if pg.eval_on_selector_all(f"{sec} table tbody tr", "r => r.length") < 5:
+                problems.append(f"{sec}: fewer than 5 table rows")
+        bad = pg.eval_on_selector_all("main img", "im => im.filter(i => !(i.complete && i.naturalWidth > 0)).map(i => i.src)")
+        if bad:
+            problems.append(f"benchmarks: images not loaded {bad}")
         pg.screenshot(path=a.shot.replace(".png", "_benchmarks.png"), full_page=True)
         pg.close()
         # impact page: cited facts present
@@ -103,6 +109,10 @@ def main():
         pg = b.new_page()
         if pg.request.get(base + "paper/").status == 200:
             check_page(pg, base + "paper/", problems)
+            pg.wait_for_load_state("load")
+            bad = pg.eval_on_selector_all("img", "im => im.filter(i => !(i.complete && i.naturalWidth > 0)).map(i => i.src)")
+            if bad:
+                problems.append(f"paper: images not loaded {bad}")
         pg.close()
         b.close()
     srv.shutdown()

@@ -8,13 +8,14 @@ SITE = "https://adarshj173.github.io/ritzrl-sqd/"
 tex = open("paper/main.tex").read()
 nums = {}
 for f in ("paper/numbers.tex", "paper/a3numbers.tex"):
-    nums.update(re.findall(r"\\newcommand\{\\(Num\w+)\}\{(.*)\}", open(f).read()))
+    if os.path.exists(f):
+        nums.update(re.findall(r"\\newcommand\{\\(Num\w+)\}\{(.*)\}", open(f).read()))
 
 
 def plain(s):
     s = re.sub(r"\\(Num\w+)\{\}", lambda m: nums.get(m[1], ""), s)
     s = re.sub(r"\\(Num\w+)", lambda m: nums.get(m[1], ""), s)
-    for a, b in [("N$_2$", "N₂"), ("H$_2$O", "H₂O"), ("\\,\\AA", " Å"), ("\\AA", "Å"), ("---", "—"), ("--", "–"),
+    for a, b in [("N$_2$", "N₂"), ("H$_2$O", "H₂O"), ("\\,\\AA", " Å"), ("\\AA", "Å"), ("---", ", "), ("--", " to "), ("$\\times$", "×"), ("\\mha", " mHa"), ("C$_2$H$_4$", "C₂H₄"), ("CO$_2$", "CO₂"),
                  ("{,}", ","), ("\\%", "%"), ("\\,", " "), ("~", " "), ("\\emph", ""), ("$\\alpha$", "α"), ("$\\beta$", "β")]:
         s = s.replace(a, b)
     s = re.sub(r"\\cite\{[^}]*\}", "", s)
@@ -37,10 +38,12 @@ out = "docs/paper"
 os.makedirs(out, exist_ok=True)
 shutil.copy("paper/main.pdf", f"{out}/ritzrl-sqd-ieee.pdf")
 figs = []
-for name, cap in [("fig_pareto", "Error against classical screening work on held-out N₂"), ("fig_pes", "Error along the N₂ dissociation curve at 80 strings"),
-                  ("fig_delta", "Classical selected CI minus PT2 acquisition from the quantum start")]:
-    if os.path.exists(f"paper/{name}.pdf"):
-        subprocess.run(["pdftoppm", "-png", "-r", "220", "-singlefile", f"paper/{name}.pdf", f"{out}/{name}"], check=True)
+for name, cap in [("phase5_n2", "Test 5: error per new N₂ bond, natural orbitals against PT2 growth and the no-rotation control"),
+                  ("phase5_cost", "Test 5: error against screening work on the new N₂ bonds, all stages charged"),
+                  ("pareto", "Tests 1 to 3: error against screening work on held-out N₂"),
+                  ("perbond80", "Tests 1 to 3: error per held-out N₂ bond at 80 strings")]:
+    if os.path.exists(f"paper/fig/{name}.pdf"):
+        subprocess.run(["pdftoppm", "-png", "-r", "220", "-singlefile", f"paper/fig/{name}.pdf", f"{out}/{name}"], check=True)
         figs.append((name, cap))
 open(f"{out}/ritzrl-sqd.bib", "w").write(bib + "\n")
 fig_html = "\n".join(f'<figure class="pfig"><img src="{n}.png" alt="{html.escape(c)}" loading="lazy"><figcaption>{html.escape(c)}</figcaption></figure>'
@@ -49,7 +52,7 @@ ld = {"@context": "https://schema.org", "@type": "ScholarlyArticle", "headline":
       "abstract": abstract, "author": {"@type": "Person", "name": "AdarshJ173", "url": "https://github.com/AdarshJ173"}, "datePublished": "2026-12-17",
       "url": SITE + "paper/", "encoding": {"@type": "MediaObject", "contentUrl": SITE + "paper/ritzrl-sqd-ieee.pdf",
                                           "encodingFormat": "application/pdf"},
-      "isBasedOn": "https://github.com/AdarshJ173/ritzrl-sqd", "keywords": "sample-based quantum diagonalization, selected configuration interaction, heat-bath CI, reinforcement learning, pre-registration, N2"}
+      "isBasedOn": "https://github.com/AdarshJ173/ritzrl-sqd", "keywords": "sample-based quantum diagonalization, selected configuration interaction, heat-bath CI, ASCI, natural orbitals, IBM quantum hardware, reinforcement learning, pre-registration, N2"}
 page = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -81,7 +84,7 @@ page = f"""<!doctype html>
 <main class="paper">
   <article>
     <h1>{html.escape(title)}</h1>
-    <p class="muted">AdarshJ173 · December 2026 · <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION.md">Pre-registration</a></p>
+    <p class="muted">AdarshJ173 · December 2026 · <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION.md">Pre-registration</a> (Tests 1 to 3), <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V4.md">V4</a>, <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V5.md">V5</a></p>
     <div class="pactions">
       <a class="pill" href="ritzrl-sqd-ieee.pdf" download>Download PDF</a>
       <button class="pill" id="copy-bib" type="button">Copy BibTeX</button>
