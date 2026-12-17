@@ -1,6 +1,6 @@
 # RitzRL-SQD
 
-**[Live explorer](https://adarshj173.github.io/ritzrl-sqd/)** · **[Model](https://huggingface.co/AAJ007/ritzrl-sqd-selector)** · **[Benchmark data](https://huggingface.co/datasets/AAJ007/ritzrl-sqd-benchmarks)** · **[Space](https://huggingface.co/spaces/AAJ007/ritzrl-sqd)**
+**[Live explorer](https://adarshj173.github.io/ritzrl-sqd/)** · **[Paper](https://adarshj173.github.io/ritzrl-sqd/paper/)** · **[Model](https://huggingface.co/AAJ007/ritzrl-sqd-selector)** · **[Benchmark data](https://huggingface.co/datasets/AAJ007/ritzrl-sqd-benchmarks)** · **[Space](https://huggingface.co/spaces/AAJ007/ritzrl-sqd)**
 
 Which electron configurations should sample-based quantum diagonalization (SQD) keep? This repository is a noise-controlled benchmark of that choice, checked against exact full configuration interaction (FCI) at every geometry, and a test of whether a reinforcement-learned proposer can replace exhaustive perturbative screening.
 
