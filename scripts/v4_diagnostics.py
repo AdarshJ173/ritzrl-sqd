@@ -6,6 +6,8 @@ Grows subspaces from the same noisy quantum start to 400 strings (10 per round) 
   pt2_in_hb8   PT2 ranking restricted to the top-8-parent heat-bath pool
   pt2_in_hb32  PT2 ranking restricted to a top-32-parent pool
   pt2_in_hbK   PT2 ranking restricted to a pool built from every string in the subspace
+  hb_en        Arch B probe: heat-bath score squared over the Epstein-Nesbet gap of |x,x>, top-8 pool
+  hb_sum_en    Arch B probe: sum over parents of squared heat-bath terms over the same gap, top-8 pool
 so the loss of hb against pt2 splits into
   candidate-generation loss = pt2_in_hb8 - pt2   (what the top-8 pool cannot offer)
   ranking loss              = hb - pt2_in_hb8    (heat-bath score vs PT2 score inside the pool)
@@ -79,6 +81,13 @@ def grow(args):
             cand, score, look = pool_of(space, c, strs, 8)
             lookups += look
             new = cand[np.argsort(-score)[:PER]]
+        elif method in ("hb_en", "hb_sum_en"):
+            from ritzrl.heatbath import diag_energy, hb_candidates
+            cand, score, ex, cost = hb_candidates(space, c, strs, k=8)
+            gap = np.maximum(diag_energy(space, cand) - (e - space.ecore), 1e-6)
+            num = score ** 2 if method == "hb_en" else ex["ssq"]
+            lookups += cost["lookups"] + len(cand) * space.norb ** 2
+            new = cand[np.argsort(-(num / gap))[:PER]]
         else:  # pt2 ranking restricted to a heat-bath pool
             k = {"pt2_in_hb8": 8, "pt2_in_hb32": 32, "pt2_in_hbK": n}[method]
             cand, _, look = pool_of(space, c, strs, k)
