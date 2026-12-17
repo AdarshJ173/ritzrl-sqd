@@ -6,6 +6,8 @@ Grows subspaces from the same noisy quantum start to 400 strings (10 per round) 
   pt2_in_hb8   PT2 ranking restricted to the top-8-parent heat-bath pool
   pt2_in_hb32  PT2 ranking restricted to a top-32-parent pool
   pt2_in_hbK   PT2 ranking restricted to a pool built from every string in the subspace
+  pt2_trunc64  Arch B probe: Epstein-Nesbet string score with the wavefunction cut to its 64
+               largest determinants, ranked inside the top-8 heat-bath pool
   hb_en        Arch B probe: heat-bath score squared over the Epstein-Nesbet gap of |x,x>, top-8 pool
   hb_sum_en    Arch B probe: sum over parents of squared heat-bath terms over the same gap, top-8 pool
 so the loss of hb against pt2 splits into
@@ -81,6 +83,22 @@ def grow(args):
             cand, score, look = pool_of(space, c, strs, 8)
             lookups += look
             new = cand[np.argsort(-score)[:PER]]
+        elif method.startswith("pt2_trunc"):
+            from math import comb
+            P = int(method[len("pt2_trunc"):])
+            cand, _, look = pool_of(space, c, strs, 8)
+            ct = c.copy()
+            if ct.size > P:
+                thr = np.sort(np.abs(ct).ravel())[-P]
+                ct[np.abs(ct) < thr] = 0.0
+            pool, sc, _ = string_scores(space, e, ct, strs)
+            keep = np.isin(pool, cand)
+            pool, sc = pool[keep], sc[keep]
+            no = space.nelec[0]; nv = space.norb - no
+            ns, nd = no * nv, comb(no, 2) * comb(nv, 2)
+            # each kept determinant connects to 2 ns + 2 nd + ns^2 determinants (one integral each)
+            lookups += look + int((ct != 0).sum()) * (2 * ns + 2 * nd + ns * ns) + len(cand) * space.norb ** 2
+            new = pool[np.argsort(-sc)[:PER]]
         elif method in ("hb_en", "hb_sum_en"):
             from ritzrl.heatbath import diag_energy, hb_candidates
             cand, score, ex, cost = hb_candidates(space, c, strs, k=8)
