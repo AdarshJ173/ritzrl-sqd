@@ -31,6 +31,7 @@ def main():
     ap.add_argument("r", type=float)
     ap.add_argument("--scf-ref", type=float)
     ap.add_argument("--fci-ref", type=float)
+    ap.add_argument("--show-stats", action="store_true", help="print sample statistics (development runs only)")
     a = ap.parse_args()
     cfg = json.load(open(glob.glob(os.path.join(a.run_dir, "SQD_*.json"))[0]))
     npy = glob.glob(os.path.join(a.run_dir, "*.npy"))[0]
@@ -72,8 +73,9 @@ def main():
                 basis=cfg["basis"], atom=cfg["atom"], n_frozen=nf, symmetry=cfg.get("symmetry"))
     hf = (1 << na) - 1
     ok = (np.array([bin(x).count("1") for x in alpha]) == na) & (np.array([bin(x).count("1") for x in beta]) == nb)
-    print(f"  shots={len(alpha)} right-count fraction={ok.mean():.3f} "
-          f"HF alpha fraction={(alpha == hf).mean():.3f} HF beta fraction={(beta == hf).mean():.3f}", flush=True)
+    if a.show_stats:
+        print(f"  shots={len(alpha)} right-count fraction={ok.mean():.3f} "
+              f"HF alpha fraction={(alpha == hf).mean():.3f} HF beta fraction={(beta == hf).mean():.3f}", flush=True)
     out = os.path.join(os.path.dirname(__file__), "..", "data", f"{a.name}_{a.r:.3f}.pkl")
     with open(out, "wb") as f:
         pickle.dump(dict(space=space, samples={"hw": (alpha, beta)}, meta=meta), f)
