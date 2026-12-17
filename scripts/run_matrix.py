@@ -66,9 +66,24 @@ def _job(args):
                 traj=[(n, e, (e - space.e_fci) * 1000) for n, e in traj])
 
 
+def compact(d):
+    """Small lossless-enough form for log readback: errors in units of 0.001 mHa (1e-6 Ha) as ints."""
+    ms = sorted({x["method"] for x in d["records"]})
+    rows, bad = [], []
+    for x in d["records"]:
+        if "error" in x:
+            bad.append(x); continue
+        rows.append([x["r"], x["p"], x["seed"], ms.index(x["method"]), round(x["sec"], 1),
+                     [n for n, _, _ in x["traj"]], [round(e * 1000) for _, _, e in x["traj"]]])
+    return dict(fmt="compact1: [r, p, seed, method_index, sec, n_per_round, err_per_round in 1e-3 mHa]",
+                mol=d["records"][0]["mol"] if d["records"] else None, budget=d.get("budget"),
+                refs=d["refs"], methods=ms, rows=rows, failed=bad)
+
+
 def dump(path, tag):
-    """Print a results file to stdout as gzip+base64 chunks, so it can be read back from container logs."""
-    raw = base64.b64encode(gzip.compress(open(path, "rb").read(), 9)).decode()
+    """Print a results file to stdout as gzip+base64 chunks (compact form), so it can be read back from container logs."""
+    c = json.dumps(compact(json.load(open(path))), separators=(",", ":")).encode()
+    raw = base64.b64encode(gzip.compress(c, 9)).decode()
     n = 3000
     parts = [raw[i:i + n] for i in range(0, len(raw), n)]
     for i, x in enumerate(parts):
