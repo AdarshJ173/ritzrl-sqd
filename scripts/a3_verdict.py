@@ -13,7 +13,7 @@ for x in d["records"]:
     g[(x["method"], x["r"], x["p"])].append(x["traj"][-1][2])
     c = x.get("cost") or {}
     cost[x["method"]].append((x["sec"], c.get("lookups", 0), c.get("select_sec", 0)))
-ms = sorted({k[0] for k in g}); rs = sorted({k[1] for k in g}); ps = sorted({k[2] for k in g})
+ms = sorted({k[0] for k in g}); rs = sorted({k[1] for k in g}); ps = sorted({k[2] for k in g}, key=lambda p: (p is None, p or 0))  # sci is noise-free: p None
 for p in ps:
     print(f"@@A3 {sys.argv[1]} noise={p} " + " | ".join(
         f"r={r} " + " ".join(f"{m}={np.mean(g[(m, r, p)]):.3f}" for m in ms if (m, r, p) in g) for r in rs), flush=True)
