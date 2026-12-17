@@ -5,6 +5,7 @@ import { OrbitControls } from "../vendor/OrbitControls.js";
 const COLORS = { // Okabe-Ito
   more_shots: "#0072B2", random: "#9aa0aa", heuristic: "#56B4E9", ritzrl: "#CC79A7",
   pt2: "#E69F00", sci: "#009E73", selector: "#D55E00", mle: "#F0E442",
+  pt2_diag: "#000000", pt2_random: "#6b4f2a",
 };
 const NS = "http://www.w3.org/2000/svg";
 const $ = (s) => document.querySelector(s);
