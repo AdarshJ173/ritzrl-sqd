@@ -23,7 +23,34 @@ LABELS = {
     "sci": "Classical selected CI",
     "selector": "RitzRL selector",
     "mle": "Selector, likelihood only",
+    "pt2_diag": "PT2, classical start",
+    "pt2_random": "PT2, random start",
 }
+NOISE_FREE = {"sci", "pt2_diag", "pt2_random"}
+
+
+def read_records(paths):
+    """Accept evaluate.py lists and run_matrix.py {refs, records} files.
+    Noise-free methods (p is None) are repeated at every noise level, since noise does not enter them."""
+    recs, refs = [], {}
+    for f in paths:
+        d = json.load(open(f))
+        if isinstance(d, dict):
+            refs.update({x["r"]: x for x in d.get("refs", [])})
+            d = d["records"]
+        for x in d:
+            if "error" in x:
+                continue
+            x["file"] = f
+            recs.append(x)
+    noise = sorted({x["p"] for x in recs if x["p"] is not None})
+    out = []
+    for x in recs:
+        if x["p"] is None:
+            out += [dict(x, p=p) for p in noise]
+        else:
+            out.append(x)
+    return out, refs
 
 
 def stats(v):
@@ -38,19 +65,21 @@ def stats(v):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--evals", default="results/eval_*.json")
+    ap.add_argument("--evals", default="results/eval_*.json", help="glob, or comma-separated globs")
     ap.add_argument("--out", default="docs/data/results.json")
     a = ap.parse_args()
-    recs = []
-    for f in sorted(glob.glob(a.evals)):
-        for x in json.load(open(f)):
-            x["file"] = f
-            recs.append(x)
+    paths = sorted({f for g in a.evals.split(",") for f in glob.glob(g)})
+    recs, refs = read_records(paths)
     rs = sorted({x["r"] for x in recs})
     noise = sorted({x["p"] for x in recs})
     methods = [m for m in LABELS if any(x["method"] == m for x in recs)]
-    spaces = [load("N2", r)["space"] for r in rs]
-    vq = {r: (ansatz_energy(s), mixed_energy(s)) for r, s in zip(rs, spaces)}
+    spaces = {r: load("N2", r)["space"] for r in rs if os.path.exists(f"data/N2_{r:.3f}.pkl")}
+    vq = {r: (ansatz_energy(s), mixed_energy(s)) for r, s in spaces.items()}
+
+    def ref(r, k):
+        if r in refs:
+            return refs[r][k]
+        return getattr(spaces[r], k) if r in spaces else None
     W = pickle.load(open("data/fci_weights_all.pkl", "rb")) if os.path.exists("data/fci_weights_all.pkl") else {}
 
     err, traj, start = {}, {}, {}
@@ -78,9 +107,9 @@ def main():
         molecule="N2", basis="cc-pVDZ", active="CAS(10e,12o)", n_det=627264, n_strings=792,
         rs=rs, train=[r in TRAIN for r in rs], held=[r in HELD for r in rs], noise=noise,
         chem_acc_mha=CHEM_ACC,
-        exact=dict(hf=[s.e_hf for s in spaces], ccsd=[s.e_ccsd for s in spaces], fci=[s.e_fci for s in spaces]),
+        exact=dict(hf=[ref(r, "e_hf") for r in rs], ccsd=[ref(r, "e_ccsd") for r in rs], fci=[ref(r, "e_fci") for r in rs]),
         hf_weight=[float(W[r]["hf_weight"]) if r in W else None for r in rs],
-        vqe={str(p): [noisy_vqe_energy(vq[r][0], vq[r][1], p, 24) for r in rs] for p in noise},
+        vqe={str(p): [noisy_vqe_energy(vq[r][0], vq[r][1], p, 24) if r in vq else None for r in rs] for p in noise},
         methods=[dict(id=m, label=LABELS[m]) for m in methods],
         err=err, traj=traj, sqd_start=start,
         sources=sorted({x["file"] for x in recs}),
