@@ -24,19 +24,29 @@ import numpy as np  # noqa: E402
 
 def job(args):
     mol, r, p, seed, checks = args
-    from ritzrl.methods import start
+    from ritzrl.methods import load, start
+    from ritzrl.sqd import sqd
     from ritzrl.heatbath import hb_candidates
     from ritzrl.v4 import refinement as R
     space, _, s0, _, _ = start(mol, r, p, seed)
     mha = lambda e: (e - space.e_fci) * 1000  # noqa: E731
     out = dict(mol=mol, r=r, p=p, seed=seed, e_fci=space.e_fci, rows=[])
+    d = load(mol, r)
+    al, be = d["samples"][p]
+    idx = np.random.default_rng(seed).choice(len(al), size=len(al) // 2, replace=False)  # same half as start()
     grow = {}
     for name in ("pt2", "hb"):
         L = R.Ledger()
         e, c, s = R.solve(space, s0, ledger=L)
         grow[name] = [L, e, c, s]
-    for B in checks:
+    from math import comb
+    nstr = comb(space.norb, space.nelec[0])
+    for B in [b for b in checks if b < nstr]:
         row = dict(B=B)
+        t0 = time.perf_counter()
+        e_sqd, s_sqd, _ = sqd(space, al[idx], be[idx], B, seed=seed)
+        row["sqd"] = dict(err=mha(e_sqd), n=int(len(s_sqd)), cost=dict(solves=3, dets=3 * len(s_sqd) ** 2, lookups=0,
+                          sec=round(time.perf_counter() - t0, 3), score_sec=0.0))
         for name in ("pt2", "hb"):
             L, e, c, s = grow[name]
             while len(s) < B:
@@ -71,19 +81,23 @@ def main():
     ap.add_argument("--mol", default="N2")
     ap.add_argument("--rs", default="1.15,1.45,1.75,2.05,2.4")
     ap.add_argument("--seeds", default="0,1,2")
-    ap.add_argument("--p", type=float, default=0.05)
+    ap.add_argument("--p", default="0.05", help='noise level of simulated samples, or "hw" for real hardware')
+    ap.add_argument("--systems", default=None, help='comma list NAME:r, overrides --mol/--rs')
     ap.add_argument("--checks", default="80,240")
     ap.add_argument("--workers", type=int, default=os.cpu_count())
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     checks = [int(x) for x in a.checks.split(",")]
-    jobs = [(a.mol, float(r), a.p, int(s), checks) for r in a.rs.split(",") for s in a.seeds.split(",")]
+    p = a.p if a.p == "hw" else float(a.p)
+    systems = ([(x.split(":")[0], float(x.split(":")[1])) for x in a.systems.split(",")] if a.systems
+               else [(a.mol, float(r)) for r in a.rs.split(",")])
+    jobs = [(m, r, p, int(s), checks) for m, r in systems for s in a.seeds.split(",")]
     res, t0 = [], time.time()
     with Pool(a.workers) as P:
         for x in P.imap_unordered(job, jobs, chunksize=1):
             res.append(x)
             last = x["rows"][-1]
-            print(f"{len(res)}/{len(jobs)} r={x['r']} s={x['seed']} B={last['B']} "
+            print(f"{len(res)}/{len(jobs)} {x['mol']} r={x['r']} s={x['seed']} B={last['B']} "
                   + " ".join(f"{k}={v['err']:.2f}" for k, v in last.items() if k != "B"), flush=True)
             json.dump(dict(checks=checks, records=res), open(a.out, "w"))
     print(f"done {len(res)} in {time.time() - t0:.0f}s", flush=True)
