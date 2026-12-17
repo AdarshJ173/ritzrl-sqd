@@ -26,7 +26,7 @@ def hb_candidates(space, c, strs, k=K_PARENTS):
     w = 0.5 * ((c ** 2).sum(1) + (c ** 2).sum(0))  # marginal weight per string
     order = np.argsort(-w)[:k]
     inS = set(int(s) for s in strs)
-    best, npar, pw = {}, {}, {}
+    best, npar, pw, ssq = {}, {}, {}, {}
     lookups = 0
     for j in order:
         y = int(strs[j]); sw = float(np.sqrt(w[j]))
@@ -44,6 +44,7 @@ def hb_candidates(space, c, strs, k=K_PARENTS):
                 sc = sw * max(abs(f), opp)
                 if sc > best.get(x, -1):
                     best[x] = sc
+                ssq[x] = ssq.get(x, 0.0) + sc * sc
                 npar[x] = npar.get(x, 0) + 1; pw[x] = max(pw.get(x, 0), sw)
         for a in range(len(occ)):
             for b in range(a + 1, len(occ)):
@@ -59,10 +60,12 @@ def hb_candidates(space, c, strs, k=K_PARENTS):
                         sc = sw * v
                         if sc > best.get(x, -1):
                             best[x] = sc
+                        ssq[x] = ssq.get(x, 0.0) + sc * sc
                         npar[x] = npar.get(x, 0) + 1; pw[x] = max(pw.get(x, 0), sw)
     cand = np.array(sorted(best), dtype=np.int64)
     score = np.array([best[int(x)] for x in cand])
-    extra = dict(npar=np.array([npar[int(x)] for x in cand], float), pw=np.array([pw[int(x)] for x in cand]))
+    extra = dict(npar=np.array([npar[int(x)] for x in cand], float), pw=np.array([pw[int(x)] for x in cand]),
+                 ssq=np.array([ssq[int(x)] for x in cand]))
     return cand, score, extra, dict(candidates=len(cand), lookups=lookups)
 
 
