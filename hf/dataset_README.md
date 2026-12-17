@@ -16,6 +16,7 @@ are the raw outputs copied off the RTX 5090 pod on 2026-12-17.
 
 - Code, paper and data scripts: https://github.com/AdarshJ173/ritzrl-sqd
 - Interactive explorer: https://adarshj173.github.io/ritzrl-sqd/
+- Paper (IEEE format, with PDF): https://adarshj173.github.io/ritzrl-sqd/paper/
 - Model weights: https://huggingface.co/AAJ007/ritzrl-sqd-selector
 - Live demo: https://huggingface.co/spaces/AAJ007/ritzrl-sqd
 

@@ -19,6 +19,7 @@ interaction (HCI). This card reports that result as measured.
 
 - Code, paper and data: https://github.com/AdarshJ173/ritzrl-sqd
 - Interactive explorer: https://adarshj173.github.io/ritzrl-sqd/
+- Paper (IEEE format, with PDF): https://adarshj173.github.io/ritzrl-sqd/paper/
 - Benchmarks: https://huggingface.co/datasets/AAJ007/ritzrl-sqd-benchmarks
 - Live demo: https://huggingface.co/spaces/AAJ007/ritzrl-sqd
 
