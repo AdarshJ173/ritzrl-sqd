@@ -17,7 +17,7 @@ def summarise(path):
     recs = [x for x in d["records"] if "error" not in x]
     rs = sorted({x["r"] for x in recs}); ps = sorted({x["p"] for x in recs if x["p"] is not None})
     ms = [m for m in LABELS if any(x["method"] == m for x in recs)]
-    out = dict(file=os.path.basename(path), mol=recs[0]["mol"], rs=rs, noise=ps, methods=ms, n_failed=len(d["records"]) - len(recs),
+    out = dict(file=os.path.basename(path), mol=recs[0]["mol"], budget=d.get("budget"), rs=rs, noise=ps, methods=ms, n_failed=len(d["records"]) - len(recs),
                refs={str(x["r"]): x for x in d.get("refs", [])}, data={})
     for p in ps:
         P = str(p); out["data"][P] = {}
