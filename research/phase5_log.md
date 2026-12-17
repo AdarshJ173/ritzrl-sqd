@@ -28,3 +28,18 @@
 - Raw: results/v5/raw/attain_s0.json on the pod (/workspace/p5).
 
 ## 11:01 Track A grid started on the pod (4 cores): sgn_8, sgn_16, sgnnum_64, inc_8, inc_16, incnum_16, 5 dev bonds, seed 0
+
+## 11:06 Track E profile (local, 1 thread, N2 2.05 Å seed 0, growth 40 -> 240 strings)
+- Heat-bath growth: 52.1 s total, of which Rayleigh-Ritz solves 48.6 s (Davidson sigma in pyscf
+  selected_ci.contract_2e, 1,115 calls), heat-bath candidate generation ~1 s.
+- PT2 growth: 67.7 s total: solves 52.0 s, PT2 scoring 14.8 s (dense direct_spin1.contract_2e, 23 calls).
+- These growth runs use cold solves (ritzrl/pt2.py solve). Phase 4 measured warm vs cold at 240
+  strings: 6.7 vs 17.5 s per solve.
+- Consequence: at 12 orbitals the eigen-solve, not screening, sets wall-clock. Cutting screening
+  to zero would save at most ~22% of PT2 growth's time. A real T4 speedup needs warm starts and fewer
+  rounds (larger steps late), i.e. fewer and cheaper solves. Lookup savings alone do not buy time here.
+
+## 11:06 Oracle (local, 1.75 Å seed 0, at 240 strings): exact one-round Ritz drop for all 552 outside strings (1,049 s)
+- Spearman(PT2 score, exact drop) = 0.99987; top-10 by PT2 = top-10 by exact drop (0.177 mHa either way).
+- The top-8 heat-bath pool holds 91.5% of the exact drop share, top-32 holds 99.3%.
+- So greedy PT2 is greedy-exact here; any gain at 240 must come from non-greedy moves or another representation.
