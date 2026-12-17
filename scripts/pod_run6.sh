@@ -35,11 +35,11 @@ import shutil
 from huggingface_hub import HfApi, hf_hub_download
 pre = 'runs/rtx5090-2026-12-17-amend3/'
 for f in HfApi().list_repo_files('AAJ007/ritzrl-sqd-benchmarks', repo_type='dataset'):
-    if f.startswith(pre) and f.endswith('.json') and ('budget' in f or 'n2_16' in f):
+    if f.startswith(pre) and f.endswith('.json') and ('budget' in f or 'n2_16' in f or 'n2_80' in f):
         shutil.copy(hf_hub_download('AAJ007/ritzrl-sqd-benchmarks', f, repo_type='dataset'), '/tmp/' + f.split('/')[-1])
         print('fetched', f, flush=True)
 PY
-for f in /tmp/a3_budget_40_8_10.json:B8 /tmp/a3_budget_40_12_10.json:B12 /tmp/a3_budget_40_20_10.json:B20 /tmp/a3_n2_16.json:N16; do
+for f in /tmp/a3_n2_80.json:T3 /tmp/a3_budget_40_8_10.json:B8 /tmp/a3_budget_40_12_10.json:B12 /tmp/a3_budget_40_20_10.json:B20 /tmp/a3_n2_16.json:N16; do
   [ -f "${f%%:*}" ] && python scripts/slim_dump.py "${f%%:*}" "${f##*:}"
 done
 export RL3_CKPT=out/rl3_frozen/model.pt
