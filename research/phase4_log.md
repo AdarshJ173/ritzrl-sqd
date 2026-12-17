@@ -51,3 +51,9 @@ Times are UTC, 2026-12-17.
 ## 10:24 Protocol note on the held-out runs
 - The Part 1 freeze says held-out runs are executed by scripts/pod_v4.sh. To use idle cores, I stopped that script after stage 1 started and launched its stage-2 command (N2 6-31G held-out) from /root/rest.sh with the identical arguments, in parallel with the CO2/C2H4 held-out job. Methods, settings and seeds are unchanged; each held-out run still executes once.
 - 10:27 Launched the candidate-vs-ranking split on all 5 development bonds x 5 seeds on the pod (grow_n2dev), to replace the 3x3 local run in diagnostics section 4.
+
+## 10:40 N2 6-31G held-out: compute budget change (before any held-out output)
+- Timed on the pod: one PT2 scoring pass on N2 6-31G (4,368 strings, 16 orbitals) takes 52 s on 1 thread, 28 s on 4. The frozen job runs about 200 such passes per run, so 10 runs need about 3 h, past the pod's 13:00 auto-stop and the remaining RunPod balance.
+- Change, made before any N2 6-31G held-out job had finished or printed: rerun it with only the refinement rules the Part 1 criteria use (ASCI keep-top for R2, PT2 swap and heat-bath swap), dropping the CEN2 swap (3x the scoring cost; matched PT2 swap on every development run) and the cold-start swap (same energies as the warm swap, timing only). Same seeds, budgets, m, iterations and start. 3 threads per run.
+- Added `--rules` to scripts/v4_swapgrid.py (filter only; default runs every rule).
+- Stopped the full loss-split job (grow_n2dev, 24/125 done) to free cores for the held-out runs.
