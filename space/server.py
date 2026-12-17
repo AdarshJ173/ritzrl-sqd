@@ -103,7 +103,7 @@ def compare(name, q):
 
 def records(name, q):
     d = load(name)
-    limit = min(int(q.get("limit", 200)), 2000)
+    limit = max(0, min(int(q.get("limit", 200)), 2000))
     out = [r for r in d["records"] if match(r, q)]
     return {"file": name, "total": len(out), "records": out[:limit], "refs": d.get("refs")}
 
