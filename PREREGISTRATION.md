@@ -145,3 +145,30 @@ The held-out set is not pristine.
 strings for `hb`, `rl3`, `pt2`, `sci`; and, if compute allows, a 16-orbital
 N2 active space (4,368 strings per spin) evaluated zero-shot, with exact FCI
 where it finishes and the reference labelled otherwise.
+
+## Test 3 result (written 2026-12-17 08:30 UTC, after the RTX 5090 run)
+
+**FAILED.** Held-out N2, 5% noise, seeds 0-4, 80 strings, seed-mean final
+error vs exact FCI (mHa), from `results/a3_n2_80.json`:
+
+| r (A) | hb | rl3 | pt2 | plain SQD |
+|---|---|---|---|---|
+| 1.15 | 4.18 | 4.60 | 3.57 | 10.47 |
+| 1.45 | 7.96 | 7.58 | 7.23 | 11.58 |
+| 1.75 | 16.12 | 15.15 | 13.41 | 18.28 |
+| 2.05 | 19.22 | 20.84 | 18.40 | 28.83 |
+| 2.4 | 21.89 | 26.46 | 20.37 | 41.63 |
+
+(a) `rl3` beats `hb` by >= 0.1 mHa on 2/5 bonds (1.45, 1.75). Needed 4/5.
+(b) `rl3` within 0.5 mHa of `pt2` on 1/5 bonds (1.45). Needed 4/5.
+
+What the numbers say. The learned term helps between training bonds
+(1.45, 1.75) and hurts outside them: at 2.4 A, past the largest training
+bond 2.2 A, `rl3` is 4.6 mHa worse than `hb` on all 5 seeds. Both PT2-free
+arms screen 2.5% of the determinants `pt2` screens (127,680 vs 5,018,112
+lookups at 120 strings). Heat-bath alone stays within 0.6-1.5 mHa of PT2 at
+that cost; the policy adds nothing reliable on top of it.
+
+Secondary (budget sweep, 5% noise, 5 seeds): at 120 strings `rl3` beats `hb`
+on 3/5 and is within 0.5 of `pt2` on 2/5; at 160 strings 3/5 and 1/5. Not
+part of the criterion. No further tuning on held-out bonds will follow.
