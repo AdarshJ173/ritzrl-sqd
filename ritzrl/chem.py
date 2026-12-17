@@ -13,6 +13,7 @@ from pyscf import ao2mo, cc, fci, gto, mcscf, scf
 # name -> (geometry builder, basis, n active electrons, n active orbitals)
 MOLECULES = {
     "N2": (lambda r: f"N 0 0 0; N 0 0 {r}", "cc-pvdz", 10, 12),
+    "N2_16": (lambda r: f"N 0 0 0; N 0 0 {r}", "cc-pvdz", 10, 16),  # zero-shot size transfer, 4368 strings per spin
     "H2O": (
         lambda r: f"O 0 0 0; H 0 {r*np.sin(np.radians(52.25)):.6f} {r*np.cos(np.radians(52.25)):.6f};"
         f" H 0 {-r*np.sin(np.radians(52.25)):.6f} {r*np.cos(np.radians(52.25)):.6f}",
