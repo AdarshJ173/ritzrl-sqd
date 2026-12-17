@@ -20,3 +20,15 @@ Times are UTC, 2026-12-17.
 
 ## Reproduction caveat
 - This machine's samples differ from the pod's: at 1.75 Å, seed 0, 80 strings, local hb 15.682 vs pod 15.56 mHa, local pt2 13.374 vs pod 13.30. e_fci identical. Local numbers are compared to local numbers only.
+
+## 09:44 Refinement module (ritzrl/v4/refinement.py)
+- Asked for (his 09:40 message): multi-seed swap headroom with wall-clock cost, warm vs cold solves; 240 strings on every bond; a deterministic ASCI/CEN2-style baseline before any learned policy.
+- Smoke test, N2 2.4 Å, seed 0, from the 40-string start (50.10 mHa), all numbers from one run:
+
+| Rule | Error (mHa) | Solves | Lookups | Seconds cold | Seconds warm |
+|---|---|---|---|---|---|
+| ASCI-style keep-top | 25.29 | 4 | 2,509,056 | 23.9 | 11.8 |
+| swap, PT2 ranking | 25.04 | 8 | 5,018,112 | 48.6 | 22.8 |
+| swap, heat-bath ranking | 30.24 | 8 | 127,680 | 46.2 | 21.5 |
+
+- Warm start gives the same energies (to 1e-6 mHa) at about half the time. Machine was loaded by other runs, so seconds are rough.
