@@ -1,0 +1,16 @@
+1/15 pt2_trunc32 r=2.4 s=0 err@240=3.66 mHa 68.2s
+2/15 pt2_trunc64 r=2.4 s=0 err@240=3.40 mHa 68.3s
+3/15 pt2_trunc16 r=2.4 s=0 err@240=3.73 mHa 68.6s
+4/15 pt2_trunc16 r=2.05 s=0 err@240=3.91 mHa 71.0s
+5/15 pt2_trunc16 r=1.75 s=0 err@240=2.52 mHa 38.8s
+6/15 pt2_trunc32 r=1.75 s=0 err@240=1.97 mHa 40.6s
+7/15 pt2_trunc32 r=2.05 s=0 err@240=3.24 mHa 58.7s
+8/15 pt2_trunc64 r=2.05 s=0 err@240=3.22 mHa 63.3s
+9/15 pt2_trunc16 r=1.45 s=0 err@240=2.31 mHa 28.9s
+10/15 pt2_trunc64 r=1.75 s=0 err@240=1.84 mHa 35.2s
+11/15 pt2_trunc32 r=1.45 s=0 err@240=0.89 mHa 25.9s
+12/15 pt2_trunc64 r=1.45 s=0 err@240=0.79 mHa 29.3s
+13/15 pt2_trunc32 r=1.15 s=0 err@240=0.48 mHa 18.5s
+14/15 pt2_trunc16 r=1.15 s=0 err@240=0.54 mHa 21.7s
+15/15 pt2_trunc64 r=1.15 s=0 err@240=0.44 mHa 20.4s
+done 15 in 177s

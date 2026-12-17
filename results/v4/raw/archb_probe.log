@@ -1,0 +1,16 @@
+1/15 hb_en r=1.75 s=0 err@240=2.26 mHa 29.7s
+2/15 hb_sum_en r=2.4 s=0 err@240=3.63 mHa 56.4s
+3/15 hb_sum_en r=2.05 s=0 err@240=5.02 mHa 57.5s
+4/15 hb_en r=2.4 s=0 err@240=3.60 mHa 57.5s
+5/15 hb_en r=2.05 s=0 err@240=5.00 mHa 57.8s
+6/15 hb_sum_en r=1.75 s=0 err@240=2.24 mHa 29.0s
+7/15 hb_en r=1.15 s=0 err@240=0.55 mHa 11.5s
+8/15 hb_sum_en r=1.15 s=0 err@240=0.56 mHa 11.4s
+9/15 hb_en r=1.45 s=0 err@240=1.28 mHa 18.6s
+10/15 hb_sum_en r=1.45 s=0 err@240=1.22 mHa 19.2s
+11/15 hb r=1.15 s=0 err@240=0.56 mHa 11.7s
+12/15 hb r=1.45 s=0 err@240=1.25 mHa 17.9s
+13/15 hb r=1.75 s=0 err@240=2.31 mHa 29.0s
+14/15 hb r=2.4 s=0 err@240=3.92 mHa 50.9s
+15/15 hb r=2.05 s=0 err@240=5.44 mHa 54.1s
+done 15 in 127s
