@@ -34,3 +34,44 @@ the commit that freezes the methods predates the commit that builds the locked s
 **Compute.** Development on the local 4-core machine. The confirmatory run uses the existing
 stopped RTX 5090 pod (48 vCPU) once, within the existing RunPod balance, and the pod is stopped
 after the run and the backup to the Hugging Face dataset and GitHub.
+
+## Part 2. Hypotheses, frozen methods and pass bars
+
+Written after the development runs (research/phase6_log.md, results/v6/raw/dev*.json) and before the locked set
+is built. The code is frozen at the commit that adds this part: scripts/v6_sampler.py, scripts/v6_external.py,
+scripts/pod_v6.sh, ritzrl/v4/refinement.py (RITZRL_SPIN_SHIFT).
+
+**Definitions.** Error = E - E_FCI in mHa, with E_FCI from robust_fci (3 Davidson roots, conv_tol 1e-12, lowest
+root must have <S^2> < 1e-4). Unconstrained = plain Rayleigh-Ritz in S x S (as Phases 1-5). Singlet-targeted =
+every subspace solve in every stage minimises <H> + 0.5 Eh <S^2>, and the reported energy is <H> of that vector;
+a singlet-targeted row is valid only if its final <S^2> <= 0.01. Methods: pt2 (PT2 growth from the start's
+K0 = 40 strings) and no+hb+asci (Phase 5 pipeline), both charged for every stage. Starts: lucj (noisy LUCJ, 5%
+bit flips), lucj_asym (LUCJ, p(0->1) = 0.02, p(1->0) = 0.08), fci0 (noiseless samples of the exact ground state),
+uniform (uniform random bitstrings + configuration recovery), hfsd (classical HF + singles + doubles, no samples).
+Unit of analysis: one (bond, draw) pair; 6 bonds x 5 draws = 30 pairs. Intervals: 95% bootstrap over pairs,
+10,000 resamples, seed 0.
+
+**Primary 1 (does the Phase 5 win survive spin purity).** Singlet-targeted, lucj start, 240 strings:
+no+hb+asci has lower mean error than pt2, the paired-difference interval excludes 0, and no+hb+asci wins on at
+least 5 of 6 bonds (bond means over draws). Development: 1.95 A 2.22 vs 2.54, 2.70 A 3.22 vs 3.57 mHa.
+
+**Primary 2 (sampler ceiling).** Singlet-targeted, no+hb+asci, 240 strings: the paired mean difference
+lucj minus hfsd lies inside +-0.15 mHa with its whole interval inside +-0.15 mHa (equivalence). Pass means the
+quantum start adds nothing measurable after refinement at this size; fail in either direction is reported as
+the direction found.
+
+**Secondary (reported whatever the outcome; no correction claimed).**
+- S1 Spin contamination on fresh bonds: mean unconstrained <S^2> at 240 strings per bond and method. Bar: at
+  least one locked bond with mean <S^2> > 0.5 for pt2 (lucj start).
+- S2 Cost of spin purity: mean (singlet-targeted minus unconstrained) pt2 error at 240 strings over bonds >= 2.35 A.
+  Bar: > 0.5 mHa.
+- S3 Same equivalence as Primary 2 for lucj vs uniform and lucj vs fci0, and for pt2; and the same at 80 strings
+  (development suggests starts matter more at 80).
+- S4 Asymmetric noise: unconstrained no+hb+asci beats pt2 at 240 strings from lucj_asym on at least 5 of 6 bonds.
+- S5 External baselines, unconstrained, lucj samples: no+hb+asci has lower error than qiskit-addon-sqd 0.15.0
+  (requested max_dim = B; actual string count reported) at B = 160 and 240 on 6 of 6 bonds; and lower error at
+  240 strings than PySCF selected CI at its first point with >= 240 strings on at least 5 of 6 bonds.
+- S6 Non-parallelity error (max minus min error over the 6 bonds, per draw), every start and method.
+
+**Not claimed.** No result here speaks to real hardware, to larger active spaces, or to wall-clock advantage.
+No locked-set result changes these bars; failures are reported as failures. The run happens once.

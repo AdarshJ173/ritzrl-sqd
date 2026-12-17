@@ -57,10 +57,11 @@ def pyscf_sci(space):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir"); ap.add_argument("--out"); ap.add_argument("--draws", type=int, nargs="*")
+    ap.add_argument("--bond", type=float, default=None)
     a = ap.parse_args()
     from v6_sampler import sample
     out = []
-    for p in sorted(Path(a.data_dir).glob("N2_*.pkl")):
+    for p in sorted(Path(a.data_dir).glob("N2_*.pkl" if a.bond is None else f"N2_{a.bond:.3f}.pkl")):
         with open(p, "rb") as f:
             d = pickle.load(f)  # built by v6_sampler.py on our own machine
         sp = d["space"]
