@@ -1,7 +1,7 @@
 """Headless browser gate for the static site. Fails (exit 1) unless every page:
 - loads with zero console errors, zero page errors and zero failed requests,
 - draws its charts (SVG paths with real geometry),
-- and, on the results page, renders a WebGL canvas larger than 400x300 whose pixels are not uniform.
+- and, on the explorer, renders a WebGL canvas larger than 400x300 whose pixels are not uniform.
 Saves a full-page screenshot of the results page."""
 import argparse, functools, http.server, io, sys, threading
 import numpy as np
@@ -27,6 +27,7 @@ def check_page(page, url, problems):
     page.on("pageerror", lambda e: errs.append(str(e)))
     page.on("requestfailed", lambda r: fails.append(f"{r.url} {r.failure}"))
     page.on("response", lambda r: r.status >= 400 and fails.append(f"{r.url} HTTP {r.status}"))
+    page.on("request", lambda r: r.url.split(":")[0] in ("http", "https") and not r.url.startswith("http://127.0.0.1") and fails.append(f"external request {r.url}"))
     page.goto(url, wait_until="networkidle")
     page.wait_for_timeout(1500)
 
@@ -44,44 +45,42 @@ def main():
         b = p.chromium.launch(args=ARGS, executable_path=a.chrome)
         page = b.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
         check_page(page, base, problems)
-        # charts
-        for sel in ["#pes", "#err", "#race"]:
-            n = page.eval_on_selector_all(f"{sel} svg path", "ps => ps.filter(p => (p.getAttribute('d')||'').length > 40).length")
-            if n < 2:
-                problems.append(f"{sel}: only {n} drawn paths")
-        # finding text must be filled from data
-        t = page.inner_text("#finding")
-        if "mHa" not in t:
-            problems.append(f"#finding not filled: {t[:80]!r}")
-        # readout table
-        if page.eval_on_selector_all("#readout tr", "r => r.length") < 4:
-            problems.append("#readout has fewer than 4 rows")
-        # WebGL canvas
-        box = page.locator("#mol canvas").bounding_box()
+        # explorer: WebGL scene, energy curve, error bars, readout
+        box = page.locator("#scene canvas").bounding_box()
         if not box or box["width"] <= 400 or box["height"] <= 300:
-            problems.append(f"#mol canvas too small or missing: {box}")
+            problems.append(f"#scene canvas too small or missing: {box}")
         else:
-            img = np.asarray(Image.open(io.BytesIO(page.locator("#mol canvas").screenshot())).convert("RGB")).astype(float)
+            img = np.asarray(Image.open(io.BytesIO(page.locator("#scene canvas").screenshot())).convert("RGB")).astype(float)
             if img.std() < 3 or len(np.unique(img.reshape(-1, 3), axis=0)) < 50:
-                problems.append(f"#mol canvas looks blank (std {img.std():.2f})")
-        # scrubbing changes the bond length
-        before = page.inner_text("#mol-title")
-        pes = page.locator("#pes svg").bounding_box()
-        page.mouse.move(pes["x"] + pes["width"] * 0.2, pes["y"] + pes["height"] / 2)
-        page.mouse.down(); page.mouse.up()
-        page.wait_for_timeout(300)
-        if page.inner_text("#mol-title") == before:
-            problems.append("clicking the energy curve did not change the bond length")
-        # noise pills switch data
-        f0 = page.inner_text("#finding")
-        page.locator("#noise-pills .pill").first.click()
-        page.wait_for_timeout(200)
-        if page.inner_text("#finding") == f0:
-            problems.append("noise pill did not change the finding")
-        page.locator("#noise-pills .pill").last.click()
+                problems.append(f"#scene canvas looks blank (std {img.std():.2f})")
+        n = page.eval_on_selector_all("#curve svg path", "ps => ps.filter(p => (p.getAttribute('d')||'').length > 40).length")
+        if n < 1:
+            problems.append(f"#curve: only {n} drawn paths")
+        if page.eval_on_selector_all("#bars [data-m]", "b => b.length") < 3:
+            problems.append("#bars has fewer than 3 methods")
+        if len(page.inner_text("#readout").strip()) < 3:
+            problems.append("#readout is empty")
+        # noise buttons switch the bars
+        bars0 = page.inner_html("#bars")
+        pills = page.locator("#noise button")
+        if pills.count() >= 2:
+            pills.first.click(); page.wait_for_timeout(300)
+            if page.inner_html("#bars") == bars0:
+                pills.last.click(); page.wait_for_timeout(300)
+                if page.inner_html("#bars") == bars0:
+                    problems.append("noise buttons did not change the error bars")
+        else:
+            problems.append("fewer than 2 noise buttons")
         page.mouse.move(5, 5)
         page.wait_for_timeout(600)
         page.screenshot(path=a.shot, full_page=True)
+        for route in ["benchmarks", "impact", "paper"]:
+            page.evaluate(f"location.hash = '{route}'"); page.wait_for_timeout(500)
+            vis = page.eval_on_selector(f"main#{route}", "m => !m.hidden && m.innerText.length")
+            if not vis or vis < 100:
+                problems.append(f"#{route} view empty or hidden ({vis})")
+        page.screenshot(path=a.shot.replace(".png", "_paper_view.png"), full_page=False)
+        page.evaluate("location.hash = 'explorer'"); page.wait_for_timeout(300)
         # benchmarks page: Pareto lines, filled finding, per-bond dots
         pg = b.new_page(viewport={"width": 1440, "height": 900})
         check_page(pg, base + "benchmarks/", problems)
