@@ -55,8 +55,44 @@ No result on held-out runs changes these criteria. Failures are reported as fail
 
 ## Part 2. Fresh N2 geometries and Targets A-G
 
-To be written and committed before any fresh geometry is generated (Step 3). Development bonds
-are 1.15, 1.45, 1.75, 2.05 and 2.40 Å.
+Written and committed before any fresh geometry is generated. Development bonds are 1.15, 1.45,
+1.75, 2.05 and 2.40 Å. Every N2 geometry built so far (0.90, 1.00, 1.15, 1.30, 1.45, 1.60, 1.75,
+1.90, 2.05, 2.20, 2.40, 2.60, 2.80, 3.00 Å) is development or training data.
+
+**Fresh confirmatory geometries.** N2/cc-pVDZ CAS(10e,12o) at 1.22, 1.52, 1.82, 2.12 and 2.48 Å,
+5% depolarising noise, seeds 0-4, budgets 80, 160 and 240 strings. None of these has been generated.
+Leakage tests, run before the confirmatory run: (1) no file under data/ or results/ names any of the
+five bonds; (2) no training manifest lists them; (3) the method's commit predates the commit that
+first builds them. Any failure voids the confirmatory run.
+
+**Zero-shot systems (Target E).** HF/cc-pVDZ and CO/cc-pVDZ, 12-orbital active spaces, at 3 bonds
+each chosen by the build script (equilibrium, 1.5x and 2x equilibrium), same noise and seeds. Never
+used for development.
+
+**Methods.** Any Phase 4 method (Arch A-G) is developed on development bonds only and frozen by a
+commit hash recorded here before the confirmatory run. The confirmatory run is executed once.
+Baselines run in the same job: plain SQD, PT2 growth, heat-bath (HB) growth, HB + ASCI keep-top,
+HB + HB swap, HB + PT2 swap, PT2 + PT2 swap, CEN2 swap, and rl3 frozen.
+
+**Statistics.** Per geometry, the mean over 5 seeds. Seeds are correlated (half-sample subsets), so
+the unit of evidence is the geometry. A "win" on a geometry means the seed-paired mean difference is
+at least 0.1 mHa in the method's favour and at least 4 of 5 seeds favour the method.
+
+**Targets** (errors vs FCI in mHa; cost = growth + refinement; lookups, solves, sum of K^2 and
+seconds all reported):
+- A. Beat PT2 growth at matched size: wins on at least 4 of 5 fresh geometries at one or more budgets.
+- B. Mean error at 240 strings of 1.6 mHa or less over the 5 fresh geometries.
+- C. At most 5% of PT2 growth's lookups, and within 0.2 mHa of PT2 growth, on at least 4 of 5 fresh
+  geometries at the same budget.
+- D. Beat the best of HB + keep-top, HB + HB swap and HB + PT2 swap at matched or lower total lookups
+  and at most 1.1x their total seconds: wins on at least 4 of 5 fresh geometries.
+- E. Zero-shot: on the HF and CO systems, the frozen method meets A or D on at least 4 of 6 geometries.
+- F. Wall-clock: total seconds at most 0.5x PT2 growth's, within 0.1 mHa of it, on at least 4 of 5.
+- G. Sample value: the method started from the noisy samples beats the same method started from a
+  sample-free classical start (HF + singles and doubles strings, same budget) by at least 0.1 mHa on
+  at least 4 of 5 fresh geometries. Otherwise reported as no measurable sample value.
+
+A target either passes or fails as written. Results that miss a target are reported as misses.
 
 **Freeze (Part 1).** The methods and settings for Part 1 are frozen by the commit that adds this
 paragraph: ritzrl/v4/refinement.py and scripts/v4_swapgrid.py as of that commit, m = 10, at most
