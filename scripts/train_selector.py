@@ -57,10 +57,12 @@ def main():
     ap.add_argument("--G", type=int, default=8)
     ap.add_argument("--beta", type=float, default=3.0)
     ap.add_argument("--out", default="results/selector_n2")
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     cache = "data/selector_states_train.pkl"
-    with Pool(4) as pool:
+    with Pool(a.workers) as pool:
         if os.path.exists(cache):
             states = pickle.load(open(cache, "rb"))
         else:
@@ -70,7 +72,7 @@ def main():
             pickle.dump(states, open(cache, "wb"))
             print(f"{len(states)} states in {time.time()-t:.0f}s", flush=True)
         assert all(st["r"] in TRAIN_R for st in states)
-        torch.manual_seed(0); rng = np.random.default_rng(0)
+        torch.manual_seed(a.seed); rng = np.random.default_rng(a.seed)
         model = Selector(beta=a.beta)
         opt = torch.optim.Adam(model.parameters(), lr=a.lr)
         log = open(f"{a.out}/train_log.jsonl", "w")
