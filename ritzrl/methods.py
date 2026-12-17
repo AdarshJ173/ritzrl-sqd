@@ -115,7 +115,9 @@ def propose_selector(space, strs, occ, occ_samp, n, rng, model=None, counts=None
     return pool[model.greedy(torch.tensor(f), n)]
 
 
-PROPOSERS = {"selector": propose_selector, "pt2": propose_pt2, "random": propose_random, "heuristic": propose_heuristic, "ritzrl": propose_generator}
+from .rl3 import propose_hb, propose_rl3  # noqa: E402
+
+PROPOSERS = {"hb": propose_hb, "rl3": propose_rl3, "selector": propose_selector, "pt2": propose_pt2, "random": propose_random, "heuristic": propose_heuristic, "ritzrl": propose_generator}
 
 
 def classical_start(name, r, kind, seed, k0=K0):
@@ -149,7 +151,7 @@ def grow(name, r, p, seed, method, model=None, added=None):
         occ_samp, method = None, "pt2"
     else:
         space, e, strs, occ, occ_samp = start(name, r, p, seed)
-    counts = sample_counts(name, r, p, seed) if method == "selector" else None
+    counts = sample_counts(name, r, p, seed) if method in ("selector", "hb", "rl3") else None
     rng = np.random.default_rng(seed + 12345)
     traj = [(len(strs), e)]
     if method == "more_shots":

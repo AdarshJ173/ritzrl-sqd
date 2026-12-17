@@ -56,13 +56,20 @@ def _job(args):
             from ritzrl.selector import Selector
             m = Selector(); m.load_state_dict(torch.load(ckpt)); m.eval(); SEL[ckpt] = m
         model = SEL[ckpt]
+    if method == "rl3":
+        if "rl3" not in SEL:
+            from ritzrl.rl3 import Policy3
+            m = Policy3(); m.load_state_dict(torch.load(os.environ.get("RL3_CKPT", "results/rl3_n2/model.pt"))); m.eval(); SEL["rl3"] = m
+        model = SEL["rl3"]
+    from ritzrl.rl3 import COST, reset_cost
+    reset_cost()
     t = time.time()
     if method == "sci":
         from ritzrl.methods import K0, ROUNDS, PER_ROUND
         space, traj = classical_sci(mol, r, K0 + ROUNDS * PER_ROUND)
     else:
         space, traj = grow(mol, r, p, seed, method, model=model)
-    return dict(mol=mol, r=r, p=p, seed=seed, method=method, e_fci=space.e_fci, sec=time.time() - t,
+    return dict(mol=mol, r=r, p=p, seed=seed, method=method, e_fci=space.e_fci, sec=time.time() - t, cost=dict(COST),
                 traj=[(n, e, (e - space.e_fci) * 1000) for n, e in traj])
 
 
