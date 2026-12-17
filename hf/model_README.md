@@ -17,6 +17,9 @@ third pre-registered test in the RitzRL-SQD study. **The test failed**: at equal
 screening cost the model does not beat classical heat-bath configuration
 interaction (HCI). This card reports that result as measured.
 
+The study went on to two more pre-registered tests that do not use this
+model; see "Where this model stands" below.
+
 - Code, paper and data: https://github.com/AdarshJ173/ritzrl-sqd
 - Interactive explorer: https://adarshj173.github.io/ritzrl-sqd/
 - Paper (IEEE format, with PDF): https://adarshj173.github.io/ritzrl-sqd/paper/
@@ -71,9 +74,20 @@ Heat-bath and rl3 screen 149,600 determinants per run against PT2's 76,317,696
 (0.2%).
 
 Frozen transfer with no retraining (6-31G frontier windows, 5% noise): on
-ethylene torsion (CAS(12e,12o)) and the formamide C–N twist (CAS(10e,12o)),
+ethylene torsion (CAS(12e,12o)) and the formamide C-N twist (CAS(10e,12o)),
 heat-bath CI stays within 0.3 mHa of PT2 at every angle, so there is no gap
 for a learned proposer to close.
+
+## Where this model stands
+
+After Test 3 the study stopped training selectors and tested classical rules
+instead. On real IBM ibm_fez samples (Test 4), fixed-size refinement rules
+beat PT2 growth only at 80 strings, never at 160 or 240. The rule that did
+pass (Test 5) changes the orbital basis rather than the ranking: natural
+orbitals built from the samples, a fresh draw in that basis, then heat-bath
+selection with an ASCI step reached 1.146 mHa against PT2 growth's 1.479 on six
+new N2 bonds at 240 strings, with 22% of the lookups. That result needs no
+learned model. Details are in the dataset card and on the benchmarks page.
 
 ## Intended use
 
