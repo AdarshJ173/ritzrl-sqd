@@ -89,3 +89,18 @@ footer{max-width:1200px;margin:40px auto 0;padding:24px clamp(16px,4vw,48px) 48p
 .pfig figcaption{font-weight:400;color:var(--ink2);font-size:13.5px;margin:8px 0 0}
 .bib{font-family:var(--mono);font-size:12.5px;background:var(--soft);padding:14px 16px;border-radius:8px;overflow-x:auto;white-space:pre}
 .pill.small{font-size:12px;padding:3px 10px;margin-left:auto}
+.top nav a[aria-current=page]{color:var(--ink);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin:-6px 0 24px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+#budget-pills{margin:2px 0 6px}
+.zs{padding:28px 0 0}.zs .grid{margin-top:14px}
+.ledger{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+.ledger th{font-weight:500;color:var(--ink3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.ledger td{padding:9px 8px;border-bottom:1px solid #f2f3f5;vertical-align:top}
+.ledger td:first-child{font-family:var(--mono);width:3em}
+.ledger .verdict{margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin:8px 0 28px}
+.fact h2{font-size:15px;margin:0 0 6px;color:var(--ink2);font-weight:600}
+.fact .big{font-size:30px;font-weight:650;letter-spacing:-.02em;margin:0 0 6px;color:var(--ink)}
+.fact p{margin:0 0 10px;font-size:14px}
+.fact .src{font-size:12.5px;color:var(--ink3);margin:0}
