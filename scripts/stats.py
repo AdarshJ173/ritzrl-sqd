@@ -77,7 +77,7 @@ def main():
                 per_r[str(r)] = dict(mean_diff=float(dm.mean()), wins=int((dm < 0).sum()), n=len(dm),
                                      cliffs=cliffs_delta([x for x, _ in pairs], [y for _, y in pairs]),
                                      held=r in held)
-                diffs.append((r, float(np.median(dm))))
+                diffs.append((r, float(dm.mean())))  # pre-registered: lower MEAN error per geometry
             sub = [dv for r, dv in diffs if not held or r in held]
             allpairs = [dv for _, dv in diffs]
             w = stats.wilcoxon(allpairs).pvalue if len(allpairs) > 5 and any(allpairs) else None
