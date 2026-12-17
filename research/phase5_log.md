@@ -94,3 +94,14 @@ sgn = signed (sum H c)^2 / gap, inc = incoherent sum (H c)^2 / gap, *num = numer
   U = identity (same fresh draw, same restart); natorb. Reference grown by the same selector. hb rows
   also get ASCI keep_top at 240. Control and natorb ledgers include the reference growth.
 - Pod: bonds 1.15/1.45/1.75/2.05/2.40, seeds 0,1,2, both selectors, 30 jobs, 15 workers.
+
+## 11:27 UTC Found: pod and local N2 2.40 Å starts differ (data rebuilt on the pod at 10:08 UTC)
+- CCSD does not converge at 2.40 Å; the unconverged t1/t2 still parameterise the LUCJ circuit and differ
+  between machines (||t2|| = 0.538 local, 2.186 pod; numpy 2.5.3 vs 2.5.5). Different circuit, different
+  samples, different SQD start: 40-string start error 50.1 mHa local vs 102.2 mHa pod (seed 0).
+  E_FCI and E_HF agree to 1e-8; 1.15 and 2.05 Å agree (||t2|| 0.261 and 1.429 on both).
+- Consequence: PT2 at 240 strings, 2.40 Å, seed 0 is 3.03 mHa locally and 3.23 mHa on the pod, so the
+  pod 5-bond PT2 mean is 1.80 against 1.76 locally. Every comparison in this log is paired on one
+  machine's data, so the deltas stand; absolute 2.40 Å numbers must name the machine.
+- Confirmatory rule (recorded before the freeze): confirmatory data are built once, on one machine,
+  and the t1/t2 and sample hashes are written next to the data; no rebuild afterwards.
