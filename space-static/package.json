@@ -1,0 +1,8 @@
+{
+  "name": "ritzrl-sqd-space",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}
