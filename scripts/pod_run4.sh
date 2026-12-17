@@ -25,6 +25,12 @@ PY
 }
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 mkdir -p out
+# nproc honours OMP_NUM_THREADS=1 and returned 1 in run 3; count the CPUs this container may use
+NP=$(python -c 'import os;print(len(os.sched_getaffinity(0)))')
+echo "@@NP $NP"
+# check the upload path on a tiny file before any long work
+echo "pod start $(date -u +%FT%TZ)" > out/pod_started.txt
+push START
 HELD=1.15,1.45,1.75,2.05,2.4
 N2_RS=0.9,1.0,1.15,1.3,1.45,1.6,1.75,1.9,2.05,2.2,2.4,2.6,2.8,3.0
 H2O_RS=0.8,0.96,1.2,1.5,1.8,2.1
@@ -40,7 +46,7 @@ python scripts/run_matrix.py --mol H2O --rs $H2O_RS --noise 0,0.01,0.02,0.05 --s
   --methods $M6 --out out/matrix_h2o.json
 python scripts/slim_dump.py out/matrix_h2o.json H2O
 push H2O
-python scripts/train_selector.py --steps 300 --B 16 --G 8 --workers $(nproc) --seed 1 --out out/selector_n2_x 2>&1 | grep -v Warning | tail -3
+python scripts/train_selector.py --steps 300 --B 16 --G 8 --workers $NP --seed 1 --out out/selector_n2_x 2>&1 | grep -v Warning | tail -3
 python scripts/run_matrix.py --mol N2 --rs $HELD --noise 0.02,0.05 --seeds 0,1,2,3,4 --methods selector \
   --selector out/selector_n2_x/model.pt --out out/eval_selector_x.json
 python scripts/slim_dump.py out/eval_selector_x.json XEVAL
