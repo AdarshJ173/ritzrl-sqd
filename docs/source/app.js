@@ -165,7 +165,7 @@ for(let m of Object.keys(data.N2.err[p]||data.N2.err['0.0']).filter(m=>methods[m
 $('orbit').onchange=()=>{let n=+$('orbit').value;html('space',' → '+(n*(n-1)*(n-2)*(n-3)*(n-4)/120).toLocaleString('en-US')+' strings per spin')};$('orbit').onchange()
 html('sr',snapshot.systems.N2.rs.map(r=>'<option>'+r.toFixed(2)+' Å</option>').join(''));$('sr').onchange=()=>{bi=$('sr').selectedIndex;starChart();chart(true)}
 chart(true);starChart()
-for(let row of data.N2.pareto||[]){if(methods[row.method]&&Number.isFinite(row.cost)&&Number.isFinite(row.error))$('extra').append(document.createElement('p')).textContent=methods[row.method][0]+' · '+row.cost+'% work · '+row.error+' mHa above FCI'}
+for(let row of data.N2.pareto||[]){if(methods[row.method]&&Number.isFinite(row.cost)&&Number.isFinite(row.error))$('extra').append(Object.assign(document.createElement('p'),{textContent:methods[row.method][0]+' · '+row.cost+'% work · '+row.error+' mHa above FCI'}))}
 }
 function starChart(){
 let el=$('stars');if(!el)return
