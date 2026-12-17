@@ -1,0 +1,9 @@
+1/30 sgn_8 r=2.4 s=0 err@240=7.15 mHa 38.9s
+2/30 sgnnum_64 r=2.4 s=0 err@240=3.41 mHa 39.4s
+3/30 sgn_16 r=2.4 s=0 err@240=3.73 mHa 40.0s
+4/30 sgn_8 r=2.05 s=0 err@240=5.90 mHa 39.9s
+5/30 inc_8 r=2.4 s=0 err@240=7.15 mHa 94.4s
+6/30 sgn_16 r=2.05 s=0 err@240=3.91 mHa 40.2s
+7/30 sgnnum_64 r=2.05 s=0 err@240=3.21 mHa 41.5s
+8/30 incnum_16 r=2.4 s=0 err@240=3.67 mHa 155.5s
+9/30 inc_16 r=2.4 s=0 err@240=3.75 mHa 158.9s

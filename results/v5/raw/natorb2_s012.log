@@ -1,0 +1,30 @@
+1/30 pt2 r=1.15 s=0 @240 canonical=0.34 control=0.34 natorb=0.31 44.5s
+2/30 pt2 r=1.15 s=1 @240 canonical=0.34 control=0.34 natorb=0.23 43.8s
+3/30 pt2 r=1.15 s=2 @240 canonical=0.34 control=0.34 natorb=0.23 44.8s
+4/30 pt2 r=1.45 s=0 @240 canonical=0.70 control=0.70 natorb=0.44 48.9s
+5/30 pt2 r=1.45 s=1 @240 canonical=0.70 control=0.70 natorb=0.44 49.4s
+6/30 pt2 r=1.45 s=2 @240 canonical=0.70 control=0.70 natorb=0.44 48.9s
+7/30 pt2 r=1.75 s=0 @240 canonical=1.63 control=1.63 natorb=1.15 59.3s
+8/30 pt2 r=1.75 s=1 @240 canonical=1.63 control=1.63 natorb=1.12 59.1s
+9/30 pt2 r=1.75 s=2 @240 canonical=1.63 control=1.63 natorb=1.33 58.7s
+10/30 pt2 r=2.05 s=0 @240 canonical=3.09 control=3.09 natorb=2.15 75.4s
+11/30 pt2 r=2.05 s=1 @240 canonical=3.09 control=3.09 natorb=2.13 75.0s
+12/30 pt2 r=2.05 s=2 @240 canonical=3.09 control=3.09 natorb=2.36 75.3s
+13/30 pt2 r=2.4 s=0 @240 canonical=3.23 control=3.23 natorb=2.82 90.4s
+14/30 pt2 r=2.4 s=1 @240 canonical=3.23 control=3.23 natorb=2.94 87.6s
+15/30 pt2 r=2.4 s=2 @240 canonical=3.23 control=3.23 natorb=2.82 89.6s
+16/30 hb r=1.15 s=0 @240 canonical=0.56 control=0.56 natorb=0.36 asci: canonical=0.35 control=0.35 natorb=0.22 24.0s
+17/30 hb r=1.15 s=1 @240 canonical=0.56 control=0.56 natorb=0.36 asci: canonical=0.35 control=0.35 natorb=0.22 24.9s
+18/30 hb r=1.15 s=2 @240 canonical=0.56 control=0.56 natorb=0.37 asci: canonical=0.35 control=0.35 natorb=0.24 23.8s
+19/30 hb r=1.45 s=0 @240 canonical=1.25 control=1.25 natorb=0.89 asci: canonical=0.70 control=0.70 natorb=0.45 30.6s
+20/30 hb r=1.45 s=1 @240 canonical=1.25 control=1.25 natorb=0.89 asci: canonical=0.70 control=0.70 natorb=0.45 30.4s
+21/30 hb r=1.45 s=2 @240 canonical=1.25 control=1.25 natorb=0.89 asci: canonical=0.70 control=0.70 natorb=0.45 30.4s
+22/30 hb r=1.75 s=0 @240 canonical=2.31 control=2.31 natorb=1.88 asci: canonical=1.65 control=1.65 natorb=1.31 48.0s
+23/30 hb r=1.75 s=1 @240 canonical=2.31 control=2.31 natorb=1.84 asci: canonical=1.65 control=1.65 natorb=1.17 47.0s
+24/30 hb r=1.75 s=2 @240 canonical=2.31 control=2.31 natorb=1.56 asci: canonical=1.65 control=1.65 natorb=1.17 46.8s
+25/30 hb r=2.05 s=0 @240 canonical=5.44 control=5.44 natorb=3.61 asci: canonical=3.06 control=3.06 natorb=2.15 69.4s
+26/30 hb r=2.05 s=1 @240 canonical=5.44 control=5.44 natorb=3.44 asci: canonical=3.06 control=3.06 natorb=2.18 69.8s
+27/30 hb r=2.05 s=2 @240 canonical=5.44 control=5.44 natorb=3.59 asci: canonical=3.06 control=3.06 natorb=2.17 69.5s
+28/30 hb r=2.4 s=0 @240 canonical=3.92 control=3.92 natorb=2.76 asci: canonical=3.17 control=3.17 natorb=2.43 93.5s
+29/30 hb r=2.4 s=1 @240 canonical=3.92 control=3.92 natorb=2.79 asci: canonical=3.17 control=3.17 natorb=2.46 92.9s
+30/30 hb r=2.4 s=2 @240 canonical=3.92 control=3.92 natorb=2.76 asci: canonical=3.17 control=3.17 natorb=2.43 94.7s

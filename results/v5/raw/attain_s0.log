@@ -1,0 +1,10 @@
+1/10 r=1.15 s=0 B=80 K=120 pt2=3.60 pt2@120=1.65 prune=3.70 prune+swap=3.55 11s
+2/10 r=1.45 s=0 B=80 K=120 pt2=6.94 pt2@120=3.38 prune=6.80 prune+swap=6.72 12s
+3/10 r=1.75 s=0 B=80 K=120 pt2=13.43 pt2@120=7.14 prune=13.48 prune+swap=13.39 12s
+4/10 r=2.05 s=0 B=80 K=120 pt2=16.70 pt2@120=9.69 prune=17.50 prune+swap=17.02 18s
+5/10 r=2.4 s=0 B=80 K=120 pt2=18.68 pt2@120=9.58 prune=14.11 prune+swap=13.74 20s
+6/10 r=1.15 s=0 B=240 K=360 pt2=0.34 pt2@360=0.10 prune=0.35 prune+swap=0.35 47s
+7/10 r=1.45 s=0 B=240 K=360 pt2=0.70 pt2@360=0.18 prune=0.71 prune+swap=0.70 56s
+8/10 r=1.75 s=0 B=240 K=360 pt2=1.63 pt2@360=0.43 prune=1.65 prune+swap=1.65 70s
+9/10 r=2.05 s=0 B=240 K=360 pt2=3.09 pt2@360=0.74 prune=3.14 prune+swap=3.04 101s
+10/10 r=2.4 s=0 B=240 K=360 pt2=3.23 pt2@360=0.96 prune=3.25 prune+swap=3.18 130s
