@@ -38,3 +38,12 @@ Times are UTC, 2026-12-17.
 - First check, N2 2.4 Å seed 0, 40-string start (50.10 mHa), add 10 strings: PT2 34.36, CEN2 35.88, CEN2 on the hb8 pool 35.88 mHa. Top-10 overlap with PT2: 8/10. CEN2 costs 3 sigma builds vs 1.
 - Swap-grid smoke test at 50 strings (2.4 Å, seed 0), all from the grown sets: PT2 growth 34.36 -> swap_pt2 20.95, keep_top 20.96, swap_cen2hb 21.14, swap_hb 23.33. Cold vs warm solve seconds 3.96 vs 1.61 for the same 8 solves. Scoring seconds (4.7 PT2, 17.0 CEN2) now logged separately.
 - Launched swapgrid_s012: 5 bonds x seeds 0-2, checks 80 and 240, 2 workers, alongside the running loss split and oracle.
+
+## 09:58-10:20 Real hardware data and the RTX 5090 pod
+- His ask (09:58): use real data. Source found: AlainChance/SQD_Alain (MIT, Zenodo 10.5281/zenodo.25308584), IBM fez SQD bitstrings. Read with a restricted unpickler (no arbitrary objects).
+- Split pre-registered in PREREGISTRATION_V4.md (Amendment R1) and frozen at 861b7cf before any method touched the held-out runs.
+- His ask (10:04): use the RTX 5090. Pod restarted 10:06 with auto-stop at 13:00. The old v3 start script was stopped (it exited the container once; start command changed to `sleep infinity`). `scripts/pod_v4.sh` runs everything.
+- 10:10 all 7 hardware Hamiltonians rebuilt on the pod; FCI matches upstream to 0.0000 mHa (N2 6-31G: 16 orbitals, 88 s).
+- 10:18 N2 development grid done (25 runs, 548 s). 10:17 H2O + CH2 development hardware runs done (10 runs, 511 s).
+- Local duplicates of those runs were stopped.
+- Finding: the heat-bath gap at 240 strings is about 95% ranking, not candidate generation (reverses the 09:18 hypothesis). Swap headroom is gone at 240 strings. Details in phase4_diagnostics.md.
