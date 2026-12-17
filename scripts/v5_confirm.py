@@ -9,7 +9,8 @@ SQD start of K0 strings, then at budgets 80/160/240:
   Track C     attain: PT2 growth to 1.5 B, prune 10 lightest per round to B, PT2 swap (hybrid)
   Track D/T5  natorb pipeline (ref 80 by the same selector, 1-RDM, rotate, fresh 10,000-shot draw from the
               rotated circuit, SQD start, growth) for pt2 and hb, + hb+asci; control = same with U = 1
-  Q           natorb+pt2 and pt2 from a classical HF+singles+doubles start of K0 strings (no samples)
+  Q           pt2, natorb+hb and natorb+hb+asci from a classical HF+singles+doubles start of K0 strings
+              (no samples anywhere; the natural-orbital restart is HF+S+D ranked by occupation)
 Every method row carries lookups, solves, solve seconds and end-to-end seconds (all stages charged).
 """
 from __future__ import annotations
@@ -81,11 +82,12 @@ def build(out_dir):
     Path(out_dir, "manifest.json").write_text(json.dumps(manifest, indent=1))
 
 
-def hfsd_start(space, k):
-    """Classical start: HF string, then singles and doubles ranked by orbital-energy gap, k strings."""
+def hfsd_start(space, k, eps=None):
+    """Classical start: HF string, then singles and doubles ranked by orbital-energy gap, k strings.
+    In a natural-orbital basis pass eps = -occupation (orbitals sorted by descending occupation)."""
     from itertools import combinations
     no, n = space.nelec[0], space.norb
-    eps = np.asarray(space.mo_energy)
+    eps = np.asarray(space.mo_energy if eps is None else eps)
     hf = (1 << no) - 1
     rows = [(0.0, hf)]
     for nex in (1, 2):
@@ -158,7 +160,7 @@ def row(space, snap):
     return dict(err=err(space, snap[0]), **snap[3])
 
 
-def natorb_path(space, strs0, seed, sel, U_kind, asci, ref_k=80):
+def natorb_path(space, strs0, seed, sel, U_kind, asci, ref_k=80, classical=False):
     """Reference growth by sel to ref_k, 1-RDM, rotation (or identity), fresh draw, growth. All charged."""
     from v5_natorb import rdm1
     from v5_natorb2 import restart
@@ -168,10 +170,15 @@ def natorb_path(space, strs0, seed, sel, U_kind, asci, ref_k=80):
     ref = grow_snap(space, strs0, ref_k, led, sel, {ref_k})[ref_k]
     if U_kind == "natorb":
         occ, V = np.linalg.eigh(rdm1(space, ref[1], ref[2]))
-        U = V[:, np.argsort(-occ)]
+        U = V[:, np.argsort(-occ)]; occ = np.sort(occ)[::-1]
     else:
         U = np.eye(space.norb)
-    sp, strs1, _ = restart(space, strs0, U, seed, len(strs0))
+    if classical:  # Q: no samples anywhere; restart from HF+S+D in the rotated basis
+        from v5_natorb import rotate
+        sp = rotate(space, U)
+        strs1 = hfsd_start(sp, len(strs0), eps=-occ)
+    else:
+        sp, strs1, _ = restart(space, strs0, U, seed, len(strs0))
     pre = time.perf_counter() - t0
     snaps = grow_snap(sp, strs1, max(BUDGETS), led, sel, set(BUDGETS))
     out = {}
@@ -234,6 +241,9 @@ def job(args):
     cs = hfsd_start(space, len(strs0))
     qs = grow_snap(space, cs, max(BUDGETS), Ledger(), "pt2", set(BUDGETS))
     m["Q:pt2"] = {B: row(space, qs[B]) for B in BUDGETS}
+    o = natorb_path(space, cs, draw, "hb", "natorb", asci=True, classical=True)
+    m["Q:natorb+hb"] = {B: o[B] for B in BUDGETS}
+    m["Q:natorb+hb+asci"] = {B: o[f"{B}_asci"] for B in BUDGETS}
     res["sec"] = round(time.time() - T0, 1)
     return res
 
