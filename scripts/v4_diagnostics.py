@@ -1,0 +1,122 @@
+"""Phase 4 diagnostics, CPU only: where does heat-bath / rl3 lose to PT2?
+
+Grows subspaces from the same noisy quantum start to 400 strings (10 per round) with:
+  pt2          exhaustive Epstein-Nesbet ranking over every outside string
+  hb           heat-bath score over candidates from the top-8 parents (the v3 baseline)
+  pt2_in_hb8   PT2 ranking restricted to the top-8-parent heat-bath pool
+  pt2_in_hb32  PT2 ranking restricted to a top-32-parent pool
+  pt2_in_hbK   PT2 ranking restricted to a pool built from every string in the subspace
+so the loss of hb against pt2 splits into
+  candidate-generation loss = pt2_in_hb8 - pt2   (what the top-8 pool cannot offer)
+  ranking loss              = hb - pt2_in_hb8    (heat-bath score vs PT2 score inside the pool)
+At every checkpoint of the pt2 run it also records recall of the PT2 top-k by each pool.
+
+    python scripts/v4_diagnostics.py grow --rs 1.15,1.75,2.4 --seeds 0,1,2 --out results/v4/raw/grow.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+sys.path.insert(0, ".")
+from multiprocessing import Pool  # noqa: E402
+
+import numpy as np  # noqa: E402
+
+CHECK = (40, 80, 120, 160, 240, 320, 400)
+PER = 10
+
+
+def pool_of(space, c, strs, k):
+    from ritzrl.heatbath import hb_candidates
+    cand, score, _, cost = hb_candidates(space, c, strs, k=k)
+    return cand, score, cost["lookups"]
+
+
+def recall_row(space, e, c, strs):
+    """Recall of the exhaustive PT2 ranking by heat-bath pools of growing parent count."""
+    from ritzrl.pt2 import string_scores
+    pool, sc, _ = string_scores(space, e, c, strs)
+    order = np.argsort(-sc)
+    tot = sc.sum()
+    out = {"n_outside": int(len(pool)), "pt2_total_mha": float(tot)}
+    for k in (8, 16, 32, len(strs)):
+        cand, _, look = pool_of(space, c, strs, k)
+        inpool = np.isin(pool, cand)
+        row = {"pool": int(len(cand)), "lookups": int(look),
+               "energy_share": float(sc[inpool].sum() / tot)}
+        for t in (10, 20, 50, 100):
+            row[f"recall@{t}"] = float(inpool[order[:t]].mean())
+        out[f"k{k if k != len(strs) else 'all'}"] = row
+    return out
+
+
+def grow(args):
+    mol, r, p, seed, method, kmax = args
+    from ritzrl.methods import start
+    from ritzrl.pt2 import solve, string_scores
+    t0 = time.time()
+    space, _, strs, _, _ = start(mol, r, p, seed)
+    e, c, strs, _ = solve(space, strs)
+    hist, recall, lookups = [], {}, 0
+    while True:
+        n = len(strs)
+        if n in CHECK:
+            hist.append([n, e, (e - space.e_fci) * 1000, lookups])
+            if method == "pt2" and n in (80, 160, 240, 400):
+                recall[n] = recall_row(space, e, c, strs)
+        if n >= kmax:
+            break
+        if method == "pt2":
+            pool, sc, _ = string_scores(space, e, c, strs)
+            lookups += (len(pool) + n) ** 2
+            new = pool[np.argsort(-sc)[:PER]]
+        elif method == "hb":
+            cand, score, look = pool_of(space, c, strs, 8)
+            lookups += look
+            new = cand[np.argsort(-score)[:PER]]
+        else:  # pt2 ranking restricted to a heat-bath pool
+            k = {"pt2_in_hb8": 8, "pt2_in_hb32": 32, "pt2_in_hbK": n}[method]
+            cand, _, look = pool_of(space, c, strs, k)
+            pool, sc, _ = string_scores(space, e, c, strs)
+            keep = np.isin(pool, cand)
+            pool, sc = pool[keep], sc[keep]
+            lookups += look
+            new = pool[np.argsort(-sc)[:PER]]
+        e, c, strs, _ = solve(space, np.union1d(strs, new))
+    return dict(mol=mol, r=r, p=p, seed=seed, method=method, e_fci=space.e_fci,
+                sec=round(time.time() - t0, 1), hist=hist, recall=recall)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["grow"])
+    ap.add_argument("--mol", default="N2")
+    ap.add_argument("--rs", default="1.15,1.75,2.4")
+    ap.add_argument("--seeds", default="0,1,2")
+    ap.add_argument("--p", type=float, default=0.05)
+    ap.add_argument("--methods", default="pt2,hb,pt2_in_hb8,pt2_in_hb32,pt2_in_hbK")
+    ap.add_argument("--kmax", type=int, default=400)
+    ap.add_argument("--workers", type=int, default=os.cpu_count())
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    jobs = [(a.mol, float(r), a.p, int(s), m, a.kmax)
+            for r in a.rs.split(",") for s in a.seeds.split(",") for m in a.methods.split(",")]
+    jobs.sort(key=lambda j: (j[4] == "hb", -j[1]))
+    os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    res, t0 = [], time.time()
+    with Pool(a.workers) as P:
+        for x in P.imap_unordered(grow, jobs, chunksize=1):
+            res.append(x)
+            print(f"{len(res)}/{len(jobs)} {x['method']} r={x['r']} s={x['seed']} "
+                  f"err@{x['hist'][-1][0]}={x['hist'][-1][2]:.2f} mHa {x['sec']}s", flush=True)
+            json.dump(dict(budget_step=PER, checkpoints=CHECK, records=res), open(a.out, "w"))
+    print(f"done {len(res)} in {time.time()-t0:.0f}s", flush=True)
+
+
+if __name__ == "__main__":
+    main()
