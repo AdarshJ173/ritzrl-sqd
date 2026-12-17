@@ -3,3 +3,8 @@ __pycache__/
 .venv/
 *.pt
 /data/
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
