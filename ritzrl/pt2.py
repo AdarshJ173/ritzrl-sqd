@@ -18,13 +18,20 @@ _CACHE = {}
 
 
 def _ham(space):
+    """Cached (h2e, hdiag) for one ActiveSpace object.
+
+    The cache holds a reference to the space itself and checks identity, so a freed space's id
+    can never be reused by another object (e.g. a rotated copy) to fetch the wrong Hamiltonian.
+    Before 2026-12-17 the key was id(space) alone (bug found in Phase 5, see research/phase5_log.md).
+    """
     key = id(space)
-    if key not in _CACHE:
+    hit = _CACHE.get(key)
+    if hit is None or hit[0] is not space:
         h2e = direct_spin1.absorb_h1e(space.h1, space.h2, space.norb, space.nelec, 0.5)
         hd = direct_spin1.make_hdiag(space.h1, space.h2, space.norb, space.nelec)
         n = len(all_strings(space.norb, space.nelec[0]))
-        _CACHE[key] = (h2e, hd.reshape(n, n))
-    return _CACHE[key]
+        hit = _CACHE[key] = (space, h2e, hd.reshape(n, n))
+    return hit[1], hit[2]
 
 
 def solve(space, strs):
