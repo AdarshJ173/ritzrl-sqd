@@ -139,3 +139,10 @@ Declared candidates and the target each is judged on (all others are reported, n
 Caveats fixed now: natorb and control use two circuit runs (20,000 shots); wall seconds are single-core
 on the pod and include the classical simulation of the second draw; several candidates are tested, so
 each verdict is reported per target with no best-of selection.
+
+## 11:28 UTC Cache-bug audit: no Phase 4 number changed
+- Rerun of the Phase 4 5-seed baseline (pt2 and hb, 5 bonds x 5 seeds, 50 runs) with the fixed cache
+  (2121b0f), local data: every checkpoint error identical to results/v4/raw/repro_5seed.json
+  (250 checkpoints, max |diff| = 0). The bug needed rotated copies of a space in one process, which
+  only the Track D pilot made. Output: results/v5/raw/repro_5seed_cachefix.json.
+- scripts/v5_report.py (scoring only, no runner change) implements the pre-registered rules.
