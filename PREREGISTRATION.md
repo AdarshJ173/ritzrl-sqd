@@ -172,3 +172,28 @@ that cost; the policy adds nothing reliable on top of it.
 Secondary (budget sweep, 5% noise, 5 seeds): at 120 strings `rl3` beats `hb`
 on 3/5 and is within 0.5 of `pt2` on 2/5; at 160 strings 3/5 and 1/5. Not
 part of the criterion. No further tuning on held-out bonds will follow.
+
+### Observations after Test 3 (not tests; no criterion was set in advance)
+
+These runs used the frozen `rl3` weights unchanged. No fourth test was
+registered, because none of them showed heat-bath CI breaking down.
+
+16-orbital N2, CAS(10e,16o), about 19M determinants, 80 strings, 5% noise,
+seeds 0-2, from `results/a3_n2_16.json` (mHa vs FCI):
+
+| r (A) | hb | rl3 | pt2 |
+|---|---|---|---|
+| 1.15 | 23.32 | 22.22 | 20.15 |
+| 1.75 | 52.03 | 51.31 | 47.51 |
+| 2.4 | 81.95 | 140.23 | 73.78 |
+
+Heat-bath screens 149,600 determinants against 76,317,696 for PT2 (0.2%) and
+runs about 12x faster per selection; it is 3-8 mHa behind PT2. `rl3` breaks
+down at 2.4 A.
+
+Zero-shot, 5% noise, seeds 0-2, from `results/zs_c2h4.json` and
+`results/zs_formamide.json`: on the ethylene C=C torsion (0-90 deg) heat-bath
+is never more than 0.29 mHa behind PT2; `rl3` beats it by >= 0.1 mHa at 1 of 5
+angles (75 deg) and is 0.28 mHa worse at 90 deg. On the formamide C-N torsion
+(0-90 deg) all three are within 0.07 mHa of each other; `rl3` beats heat-bath
+at 0 of 4 angles.
