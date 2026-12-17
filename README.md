@@ -32,7 +32,7 @@ Mean error over the 5 held-out N₂ bonds at 5% readout noise, 5 seeds, against 
 | 80 | 13.87 | 14.93 | 12.60 | 22.16 |
 | 120 | 8.23 | 8.22 | 6.78 | 14.09 |
 | 160 | 5.03 | 5.06 | 4.18 | 10.64 |
-| 240 | 2.70 | 2.55 | 1.81 | 8.14 |
+| 240 | 2.70 | 2.56 | 1.81 | 8.14 |
 | Screened at 240 | 319,200 | 319,200 | 12,545,280 | none |
 
 Heat-bath selection screens about 2.5% as many determinants as PT2 and stays within 1 to 2 mHa of it. The learned proposer matches heat-bath at equal cost but does not reliably beat it. Interactive version: [Benchmarks](https://adarshj173.github.io/ritzrl-sqd/benchmarks/).
