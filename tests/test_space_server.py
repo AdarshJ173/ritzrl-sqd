@@ -56,3 +56,18 @@ def test_summary_reproduces_the_published_80_string_means(srv):
     assert round(sum(by["hb"]) / len(by["hb"]), 2) == 13.87
     assert round(sum(by["rl3"]) / len(by["rl3"]), 2) == 14.93
     assert round(sum(by["pt2"]) / len(by["pt2"]), 2) == 12.60
+
+
+def test_compare_pairs_runs_by_seed_and_counts_wins(srv):
+    out = srv.compare("a3_n2_80", {"a": "hb", "b": "rl3", "p": "0.05"})
+    rows = {row["r"]: row for row in out["rows"]}
+    assert len(rows) == 5 and all(row["pairs"] == 5 for row in rows.values())
+    # Pre-registered Test 3 verdict: rl3 beats heat-bath CI on only 2 of 5 held-out bonds.
+    assert sum(row["mean_diff_mha"] < 0 for row in rows.values()) == 2
+    # At 2.4 Angstrom rl3 is worse than heat-bath CI on every seed.
+    assert rows[2.4]["b_better_in"] == 0
+
+
+def test_compare_of_a_method_with_itself_is_zero(srv):
+    out = srv.compare("a3_n2_80", {"a": "hb", "b": "hb", "p": "0.05"})
+    assert out["rows"] == [] or all(row["mean_diff_mha"] == 0 for row in out["rows"])
