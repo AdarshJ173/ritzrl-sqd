@@ -57,13 +57,10 @@ def main():
     rows = []
     for m, vals in s80["data"]["0.05"].items():
         v = [x for x in vals if x]
-        if not v or v[0]["lookups"] is None:
+        if not v or not v[0]["lookups"]:  # SCI and plain SQD report no screening lookups
             continue
         rows.append(dict(method=m, cost=round(100 * v[0]["lookups"] / pt2_lk, 2), error=round(sum(x["err"] for x in v) / len(v), 2)))
-    # The explorer's pareto renderer calls .textContent on the return value of append(), which is
-    # undefined, so any rows throw a console error. Keep them out until that line is fixed; the cost
-    # comparison is on /benchmarks/.
-    n2.pop("pareto", None)
+    n2["pareto"] = rows
     S["N2"] = n2
     rec, _ = record("results/a3_n2_16.json"); rec["budget"] = strings("results/a3_n2_16.json"); S["N2_16"] = rec
     for key, f in (("C2H4", "zs_c2h4"), ("FORMAMIDE", "zs_formamide")):
@@ -73,7 +70,7 @@ def main():
     json.dump(d, open(OUT, "w"), separators=(",", ":"))
     for k, v in S.items():
         print(k, v["rs"], v.get("budget"), {P: sorted(b) for P, b in v["err"].items()}, sorted(v.get("budgets", {})))
-    print("pareto rows (not written):", rows)
+    print("pareto rows:", rows)
 
 
 if __name__ == "__main__":
