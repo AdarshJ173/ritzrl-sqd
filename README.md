@@ -77,6 +77,13 @@ docker build -t ritzrl-sqd space && docker run -p 7860:7860 ritzrl-sqd
 # then: curl "localhost:7860/api/compare?file=a3_n2_80&a=hb&b=rl3&p=0.05"
 ```
 
+To check that every number in this README and the Hugging Face cards comes from the raw runs, and to test the API:
+
+```bash
+python scripts/check_published.py
+python -m pytest -q tests/test_space_server.py tests/test_published_numbers.py
+```
+
 ## Prior work this builds on
 
 GRPO on SQD subspace energy, per molecule (IBM, [arXiv 2612.18880](https://arxiv.org/abs/2612.18880)); transferable generative SQD trained by likelihood ([arXiv 2611.16080](https://arxiv.org/abs/2611.16080)); heat-bath CI (Holmes, Tubman and Umrigar, 2016). This repository does not claim those ideas.
