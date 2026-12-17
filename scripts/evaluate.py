@@ -5,7 +5,7 @@ sys.path.insert(0, ".")
 from multiprocessing import Pool
 import numpy as np
 import torch
-from ritzrl.methods import grow, load
+from ritzrl.methods import grow, load, classical_sci
 from ritzrl.generator import Generator
 
 HELD_OUT = [1.15, 1.45, 1.75, 2.05, 2.4]
@@ -21,7 +21,10 @@ def job(args):
         if ckpt not in MODELS:
             m = Generator(); m.load_state_dict(torch.load(ckpt)); m.eval(); MODELS[ckpt] = m
         model = MODELS[ckpt]
-    space, traj = grow("N2", r, p, seed, "ritzrl" if ckpt else method, model=model)
+    if method == "sci":  # classical selected CI from HF, no quantum samples (same for every p, seed)
+        space, traj = classical_sci("N2", r, 80)
+    else:
+        space, traj = grow("N2", r, p, seed, "ritzrl" if ckpt else method, model=model)
     return dict(r=r, p=p, seed=seed, method=method, e_fci=space.e_fci,
                 traj=[(n, e, (e - space.e_fci) * 1000) for n, e in traj])
 
@@ -32,6 +35,7 @@ def main():
     ap.add_argument("--out", default="results/eval_heldout.json")
     ap.add_argument("--baselines", type=int, default=1)
     ap.add_argument("--noise", default="0.02,0.05")
+    ap.add_argument("--methods", default="more_shots,random,heuristic,pt2,sci")
     a = ap.parse_args()
     global NOISE
     NOISE = [float(x) for x in a.noise.split(",")]
@@ -41,7 +45,7 @@ def main():
         for p in NOISE:
             for s in SEEDS:
                 if a.baselines:
-                    for m in ["more_shots", "random", "heuristic"]:
+                    for m in a.methods.split(","):
                         jobs.append((r, p, s, m, None))
                 for spec in a.models:
                     name, path = spec.split("=")
