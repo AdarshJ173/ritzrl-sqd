@@ -105,3 +105,37 @@ sgn = signed (sum H c)^2 / gap, inc = incoherent sum (H c)^2 / gap, *num = numer
   machine's data, so the deltas stand; absolute 2.40 Å numbers must name the machine.
 - Confirmatory rule (recorded before the freeze): confirmatory data are built once, on one machine,
   and the t1/t2 and sample hashes are written next to the data; no rebuild afterwards.
+
+## 11:27 UTC Track D attribution result (development, pod data, 5 bonds x 3 seeds, 240 strings)
+All costs charged: reference growth to 80 strings by the same selector, rotation, fresh 10,000-shot draw
+(20,000 shots in total for control and natorb against 10,000 for canonical), every solve.
+
+| Selector | canonical mHa | control (U = 1) mHa | natural orbitals mHa | natorb lookups | PT2 lookups |
+|---|---|---|---|---|---|
+| pt2 | 1.797 | 1.797 | 1.395 | 15.05M | 12.55M |
+| hb | 2.696 | 2.696 | 1.867 | 383k (3.1%) | |
+| hb + ASCI keep_top | 1.785 | 1.785 | 1.300 | 2.85M (22.7%) | |
+
+- The identity control equals canonical on every one of the 30 jobs, so the second draw and restart add
+  nothing; the gain belongs to the basis. It holds for both selectors and after ASCI.
+- Natural orbitals lower the error on 45/45 (selector, bond, seed) rows at 240 strings.
+- Solve seconds with warm starts: about 10 s per 240-string growth (cold-solve profile was 48 s).
+- Restart (rotation + simulated sampling) about 3.6 s per job; on hardware it is a second circuit run.
+
+## 11:28 UTC FREEZE (confirmatory run happens once, after this commit)
+Runner: scripts/v5_confirm.py at commit 40f4b7c (code unchanged after this entry; this entry's commit is
+the freeze). Data are built once on the pod by `v5_confirm.py build` with t1/t2/state/draw hashes in
+data/v5c/manifest.json; zero-shot geometries HF 0.917/1.376/1.834 Å (8e,12o) and CO 1.128/1.692/2.256 Å
+(10e,12o), cc-pVDZ, chosen here before any HF/CO data exist.
+Declared candidates and the target each is judged on (all others are reported, none promoted after):
+- natorb+hb+asci (PT2-free): T1 against pt2 at 80/160/240; stretch mean <= 1.60 mHa at 240.
+- natorb+pt2 (hybrid): T1 against pt2.
+- natorb+hb (PT2-free): T3 (lookups <= 5% of pt2, mean within 0.2 mHa at 240) and T4 (wall seconds
+  <= 0.5x pt2, mean within 0.1 mHa, on >= 4/6 geometries).
+- attain (hybrid, Track C): T1 against pt2.
+- T5: every natorb and control row against its canonical selector, reported as its own table.
+- T6: the same T1/T3 rules on the 6 HF/CO geometries.
+- Q: Q:natorb+hb+asci against natorb+hb+asci, Q:pt2 against pt2 (rule as pre-registered).
+Caveats fixed now: natorb and control use two circuit runs (20,000 shots); wall seconds are single-core
+on the pod and include the classical simulation of the second draw; several candidates are tested, so
+each verdict is reported per target with no best-of selection.
