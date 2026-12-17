@@ -71,3 +71,47 @@ def test_compare_pairs_runs_by_seed_and_counts_wins(srv):
 def test_compare_of_a_method_with_itself_is_zero(srv):
     out = srv.compare("a3_n2_80", {"a": "hb", "b": "hb", "p": "0.05"})
     assert out["rows"] == [] or all(row["mean_diff_mha"] == 0 for row in out["rows"])
+
+
+@pytest.fixture(scope="module")
+def http(srv):
+    import threading
+    from http.server import ThreadingHTTPServer
+    from urllib.request import urlopen
+    from urllib.error import HTTPError
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), srv.Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+
+    def get(path):
+        try:
+            with urlopen(base + path) as r:
+                return r.status, r.headers, r.read()
+        except HTTPError as e:
+            return e.code, e.headers, e.read()
+
+    yield get
+    httpd.shutdown()
+
+
+def test_http_health_and_cors(http):
+    code, headers, body = http("/api/health")
+    assert code == 200 and json.loads(body)["ok"] is True
+    assert headers["Access-Control-Allow-Origin"] == "*"
+
+
+def test_http_errors_are_json(http):
+    assert http("/api/summary?file=nope")[0] == 404
+    assert http("/api/nothing")[0] == 404
+    assert http("/api/records?file=a3_n2_80&limit=abc")[0] == 400
+
+
+def test_http_negative_limit_returns_no_records(http):
+    code, _, body = http("/api/records?file=a3_n2_80&limit=-5")
+    assert code == 200 and json.loads(body)["records"] == []
+
+
+def test_http_serves_the_static_site(http):
+    code, _, body = http("/")
+    assert code == 200 and b"<html" in body.lower()
