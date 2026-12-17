@@ -32,3 +32,9 @@ Times are UTC, 2026-12-17.
 | swap, heat-bath ranking | 30.24 | 8 | 127,680 | 46.2 | 21.5 |
 
 - Warm start gives the same energies (to 1e-6 mHa) at about half the time. Machine was loaded by other runs, so seconds are rough.
+
+## 09:52 UTC: CEN2 baseline and swap grid
+- CEN2 implemented from 2611.12672 Supp. Eqs. S7-S10 (two signed propagation steps inside a fixed determinant pool, baseline held fixed), summed to strings like PT2. Paper's own number checked: CEN2 over the HCI pool gains at most 0.44 mHa over ordinary EN (H12, 1.7 Å).
+- First check, N2 2.4 Å seed 0, 40-string start (50.10 mHa), add 10 strings: PT2 34.36, CEN2 35.88, CEN2 on the hb8 pool 35.88 mHa. Top-10 overlap with PT2: 8/10. CEN2 costs 3 sigma builds vs 1.
+- Swap-grid smoke test at 50 strings (2.4 Å, seed 0), all from the grown sets: PT2 growth 34.36 -> swap_pt2 20.95, keep_top 20.96, swap_cen2hb 21.14, swap_hb 23.33. Cold vs warm solve seconds 3.96 vs 1.61 for the same 8 solves. Scoring seconds (4.7 PT2, 17.0 CEN2) now logged separately.
+- Launched swapgrid_s012: 5 bonds x seeds 0-2, checks 80 and 240, 2 workers, alongside the running loss split and oracle.
