@@ -56,3 +56,36 @@ def string_scores(space, e, c, strs):
     pool = np.where(~inS)[0]
     score = pt[np.ix_(pool, addr)].sum(1) + pt[np.ix_(addr, pool)].sum(0) + pt[pool, pool]
     return full[pool], -score * 1000, hd[pool, pool]
+
+
+def set_scores(space, e, c, strs):
+    """Like string_scores, plus the pairwise term PT2 per string leaves out.
+    Adding strings a and b together also creates (a,b) and (b,a); their EN
+    contribution is pair[a,b] = |e_(a,b)| + |e_(b,a)| in mHa (diagonal zero).
+    Returns (pool, single score mHa, diag energy, pair [n_pool, n_pool] mHa)."""
+    h2e, hd = _ham(space)
+    full = all_strings(space.norb, space.nelec[0])
+    n = len(full)
+    addr = cistring.strs2addr(space.norb, space.nelec[0], strs)
+    C = np.zeros((n, n))
+    C[np.ix_(addr, addr)] = c
+    sig = direct_spin1.contract_2e(h2e, C, space.norb, space.nelec).reshape(n, n)
+    pt = -(sig ** 2 / np.minimum((e - space.ecore) - hd, -1e-8)) * 1000  # >= 0, mHa
+    inS = np.zeros(n, bool); inS[addr] = True
+    pool = np.where(~inS)[0]
+    single = pt[np.ix_(pool, addr)].sum(1) + pt[np.ix_(addr, pool)].sum(0) + pt[pool, pool]
+    P = pt[np.ix_(pool, pool)]
+    pair = P + P.T
+    np.fill_diagonal(pair, 0.0)
+    return full[pool], single, hd[pool, pool], pair
+
+
+def set_pt2_pick(single, pair, k):
+    """Greedy set selection: each pick maximises its single score plus the pair
+    terms with strings already picked this round. Classical, no learning."""
+    picked, gain = [], single.astype(float).copy()
+    for _ in range(k):
+        g = gain.copy(); g[picked] = -np.inf
+        i = int(np.argmax(g)); picked.append(i)
+        gain = gain + pair[i]
+    return np.array(picked)
