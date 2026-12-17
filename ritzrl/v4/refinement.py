@@ -11,6 +11,7 @@ Deterministic rules, both used as baselines before any learned policy:
 Every solve goes through `solve`, which keeps the variational guard of ritzrl.pt2.
 `warm=True` starts Davidson from the previous vector mapped onto the new strings.
 """
+import os
 import time
 
 import numpy as np
@@ -52,8 +53,17 @@ def solve(space, strs, prev=None, ledger=None):
         nrm = np.linalg.norm(guess)
         if nrm > 1e-8:
             ci0 = selected_ci._as_SCIvector(guess / nrm, (strs, strs))
+    shift = float(os.environ.get("RITZRL_SPIN_SHIFT", "0"))
+    if shift > 0:  # Phase 6: target the singlet with a penalty shift * S^2 inside the subspace
+        from pyscf.fci import addons
+        addons.fix_spin_(myci, shift=shift, ss=0)
     e, civec = selected_ci.kernel_fixed_space(myci, space.h1, space.h2, space.norb, space.nelec,
                                               ci_strs=(strs, strs), ci0=ci0, ecore=space.ecore)
+    if shift > 0:  # report <H> of the penalised eigenvector, not the penalised eigenvalue
+        h2e = selected_ci.direct_spin1.absorb_h1e(space.h1, space.h2, space.norb, space.nelec, 0.5)
+        v = selected_ci._as_SCIvector(np.asarray(civec).reshape(len(strs), len(strs)), (strs, strs))
+        hv = selected_ci.contract_2e(h2e, v, space.norb, space.nelec)
+        e = float(np.vdot(np.asarray(v).ravel(), np.asarray(hv).ravel()) / np.vdot(np.asarray(v).ravel(), np.asarray(v).ravel())) + space.ecore
     if space.e_fci is not None and e < space.e_fci - 1e-9:
         raise RuntimeError(f"variational violation: E={e} < E_FCI={space.e_fci}")
     c = np.asarray(civec).reshape(len(strs), len(strs))
