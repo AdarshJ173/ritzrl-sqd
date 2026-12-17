@@ -97,7 +97,7 @@ def main():
     num.append("\\newcommand{\\NumAbstractResult}{" + abstract + "}")
 
     # ---- Table I: N2 errors at max noise, every bond length
-    res.append("\\section{Results}")
+    res.append("\\section{Results}\\label{sec:results}")
     res.append("\\subsection{N$_2$ dissociation at %g\\%% readout noise}" % (pmax * 100))
     res.append("Table~\\ref{tab:n2} gives the mean final error over %d seeds at 80 strings for every bond length; "
                "held-out geometries are marked $^\\dagger$. Fig.~\\ref{fig:pes} shows the same errors along the curve "
