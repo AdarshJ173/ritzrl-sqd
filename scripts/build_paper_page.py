@@ -6,7 +6,9 @@ import re, shutil, subprocess, html, json, os
 
 SITE = "https://adarshj173.github.io/ritzrl-sqd/"
 tex = open("paper/main.tex").read()
-nums = dict(re.findall(r"\\newcommand\{\\(Num\w+)\}\{(.*)\}", open("paper/numbers.tex").read()))
+nums = {}
+for f in ("paper/numbers.tex", "paper/a3numbers.tex"):
+    nums.update(re.findall(r"\\newcommand\{\\(Num\w+)\}\{(.*)\}", open(f).read()))
 
 
 def plain(s):
