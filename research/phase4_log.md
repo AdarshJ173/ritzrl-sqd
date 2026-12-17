@@ -57,3 +57,10 @@ Times are UTC, 2026-12-17.
 - Change, made before any N2 6-31G held-out job had finished or printed: rerun it with only the refinement rules the Part 1 criteria use (ASCI keep-top for R2, PT2 swap and heat-bath swap), dropping the CEN2 swap (3x the scoring cost; matched PT2 swap on every development run) and the cold-start swap (same energies as the warm swap, timing only). Same seeds, budgets, m, iterations and start. 3 threads per run.
 - Added `--rules` to scripts/v4_swapgrid.py (filter only; default runs every rule).
 - Stopped the full loss-split job (grow_n2dev, 24/125 done) to free cores for the held-out runs.
+
+## 10:40 Arch B probe: does an energy denominator fix heat-bath ranking? (pod, seed 0, 5 bonds)
+- hb_en = (heat-bath score)^2 / gap and hb_sum_en = sum over parents of squared terms / gap, gap = diagonal energy of |x,x> minus E. Same top-8 pool as hb. Lookups counted include norb^2 per candidate for the gap.
+- Error at 240 strings (mHa), hb / hb_en / hb_sum_en, with pod PT2 growth for reference:
+  1.15 Å 0.56 / 0.55 / 0.56 (PT2 0.34); 1.45 Å 1.25 / 1.28 / 1.22 (0.70); 1.75 Å 2.31 / 2.26 / 2.24 (1.63); 2.05 Å 5.44 / 5.00 / 5.02 (3.09); 2.40 Å 3.92 / 3.60 / 3.63 (3.23).
+- Mean 240: hb 2.70, hb_sum_en 2.53, PT2 1.80. The gap closes about a fifth of the heat-bath-to-PT2 difference at 5x heat-bath's lookups (1.5M vs 0.32M, still 12% of PT2's 12.5M). At 80 strings it is mixed (worse at 2.05 and 2.40 Å).
+- Reading: PT2's ranking edge is mostly in the numerator (the signed sum over all coupled determinants), not the denominator. Single seed, development bonds only.
