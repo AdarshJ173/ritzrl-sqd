@@ -28,11 +28,13 @@ def start_job(args):
     return args, start(NAME, *args)
 
 
-def main(steps=300, lr=3e-3, out="results/grpo_n2"):
+def main(steps=300, lr=3e-3, out="results/grpo_n2", init=None):
     os.makedirs(out, exist_ok=True)
     torch.manual_seed(0)
     rng = np.random.default_rng(0)
     model = Generator()
+    if init:
+        model.load_state_dict(torch.load(init))
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     log = open(f"{out}/train_log.jsonl", "w")
     combos = [(r, p, s, k) for r in TRAIN_R for p in NOISE for s in SEEDS for k in K0S]
@@ -69,4 +71,11 @@ def main(steps=300, lr=3e-3, out="results/grpo_n2"):
 
 
 if __name__ == "__main__":
-    main(steps=int(sys.argv[1]) if len(sys.argv) > 1 else 300)
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--steps", type=int, default=300)
+    ap.add_argument("--lr", type=float, default=3e-3)
+    ap.add_argument("--out", default="results/grpo_n2")
+    ap.add_argument("--init", default=None)
+    a = ap.parse_args()
+    main(a.steps, a.lr, a.out, a.init)
