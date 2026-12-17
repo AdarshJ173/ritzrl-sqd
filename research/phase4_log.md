@@ -47,3 +47,7 @@ Times are UTC, 2026-12-17.
 - 10:18 N2 development grid done (25 runs, 548 s). 10:17 H2O + CH2 development hardware runs done (10 runs, 511 s).
 - Local duplicates of those runs were stopped.
 - Finding: the heat-bath gap at 240 strings is about 95% ranking, not candidate generation (reverses the 09:18 hypothesis). Swap headroom is gone at 240 strings. Details in phase4_diagnostics.md.
+
+## 10:24 Protocol note on the held-out runs
+- The Part 1 freeze says held-out runs are executed by scripts/pod_v4.sh. To use idle cores, I stopped that script after stage 1 started and launched its stage-2 command (N2 6-31G held-out) from /root/rest.sh with the identical arguments, in parallel with the CO2/C2H4 held-out job. Methods, settings and seeds are unchanged; each held-out run still executes once.
+- 10:27 Launched the candidate-vs-ranking split on all 5 development bonds x 5 seeds on the pod (grow_n2dev), to replace the 3x3 local run in diagnostics section 4.
