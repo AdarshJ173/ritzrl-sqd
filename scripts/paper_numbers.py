@@ -209,11 +209,11 @@ def main():
                    "44{,}100-determinant space. The selector was trained on N$_2$ only." % (100 * 80 * 80 / 44100))
         res.append("\\begin{table}[t]\\centering\\caption{H$_2$O error (mHa), 80 strings, %g\\%% noise, mean over seeds.}\\label{tab:h2o}"
                    % (hp * 100))
-        res.append("\\setlength{\\tabcolsep}{3pt}\\begin{tabular}{l" + "r" * len(hm) + "}\\toprule $r$ & "
+        res.append("\\setlength{\\tabcolsep}{3pt}\\resizebox{\\columnwidth}{!}{\\begin{tabular}{l" + "r" * len(hm) + "}\\toprule $r$ & "
                    + " & ".join(LAB[m].replace("PT2, ", "PT2 ") for m in hm) + "\\\\\\midrule")
         for r in hr:
             res.append(f"{r:.2f} & " + " & ".join(f2(hmean(m, r)) for m in hm) + "\\\\")
-        res.append("\\bottomrule\\end{tabular}\\end{table}")
+        res.append("\\bottomrule\\end{tabular}}\\end{table}")
 
     # ---- exploratory selector
     x = load(f"{R}/eval_selector_x.json")
