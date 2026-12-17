@@ -68,6 +68,9 @@ def job(args):
                      ("swap_cen2hb", lambda: R.swap(space, e, c, s, rank="cen2_hb", ledger=L2)),
                      ("swap_pt2_cold", lambda: R.swap(space, e, c, s, rank="pt2", warm=False, ledger=L2))]
             for rule, fn in rules:
+                keep = [x for x in os.environ.get("V4_RULES", "").split(",") if x]
+                if keep and rule not in keep:
+                    continue
                 L2 = R.Ledger()
                 e2, _, s2, log = fn()
                 assert len(s2) == B
@@ -86,7 +89,10 @@ def main():
     ap.add_argument("--checks", default="80,240")
     ap.add_argument("--workers", type=int, default=os.cpu_count())
     ap.add_argument("--out", required=True)
+    ap.add_argument("--rules", default="", help="comma list of refinement rules to run; empty = all")
     a = ap.parse_args()
+    if a.rules:
+        os.environ["V4_RULES"] = a.rules
     checks = [int(x) for x in a.checks.split(",")]
     p = a.p if a.p == "hw" else float(a.p)
     systems = ([(x.split(":")[0], float(x.split(":")[1])) for x in a.systems.split(",")] if a.systems
