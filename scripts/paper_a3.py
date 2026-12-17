@@ -83,6 +83,10 @@ for m in ("pt2", "hb", "rl3"):
         if m == "pt2":
             ax.annotate(str(s), (a, b), textcoords="offset points", xytext=(4, 3), fontsize=6, color="#555")
 ax.set_xscale("log"); ax.set_yscale("log")
+from matplotlib.ticker import FuncFormatter, LogLocator
+ax.yaxis.set_major_locator(LogLocator(subs=(1, 2, 5)))
+ax.yaxis.set_minor_formatter(FuncFormatter(lambda v, _: ""))
+ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
 ax.set_xlabel("determinants screened per run"); ax.set_ylabel("mean error vs FCI (mHa)")
 ax.legend(frameon=False, fontsize=6); ax.grid(alpha=0.25, lw=0.4, which="both")
 fig.tight_layout(); fig.savefig(f"{P}/fig_pareto.pdf"); plt.close(fig)
@@ -109,11 +113,11 @@ where rl3 is \NumTThreeFarGap{}\,mHa worse than heat-bath CI.""")
 out.append(r"""
 \begin{table}[t]\centering\caption{Held-out N$_2$, 5\% noise, mean over 5 bonds and 5 seeds (mHa), and
 determinants screened per run. rl3 and heat-bath CI screen the same number by construction.}
-\label{tab:budget}\setlength{\tabcolsep}{3pt}\footnotesize
+\label{tab:budget}\setlength{\tabcolsep}{3pt}\footnotesize\resizebox{\columnwidth}{!}{%
 \begin{tabular}{rrrrrrr}\toprule
 Strings & HB & rl3 & PT2 & Plain & HB screened & PT2 screened\\\midrule
 """ + "\n".join(rows) + r"""
-\bottomrule\end{tabular}\end{table}
+\bottomrule\end{tabular}}\end{table}
 
 \begin{figure}[t]\centering\includegraphics[width=\columnwidth]{fig_pareto}
 \caption{Error against classical screening work on held-out N$_2$ (5\% noise; labels give strings per spin).
