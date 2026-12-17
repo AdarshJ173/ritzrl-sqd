@@ -64,3 +64,15 @@ Times are UTC, 2026-12-17.
   1.15 Å 0.56 / 0.55 / 0.56 (PT2 0.34); 1.45 Å 1.25 / 1.28 / 1.22 (0.70); 1.75 Å 2.31 / 2.26 / 2.24 (1.63); 2.05 Å 5.44 / 5.00 / 5.02 (3.09); 2.40 Å 3.92 / 3.60 / 3.63 (3.23).
 - Mean 240: hb 2.70, hb_sum_en 2.53, PT2 1.80. The gap closes about a fifth of the heat-bath-to-PT2 difference at 5x heat-bath's lookups (1.5M vs 0.32M, still 12% of PT2's 12.5M). At 80 strings it is mixed (worse at 2.05 and 2.40 Å).
 - Reading: PT2's ranking edge is mostly in the numerator (the signed sum over all coupled determinants), not the denominator. Single seed, development bonds only.
+
+## 10:52 Label correction: the simulated noise is bit-flip, not depolarising
+- ritzrl/sqd.py noisy_samples flips every measured qubit independently with probability p. phase4_diagnostics.md and PREREGISTRATION_V4.md Part 2 called this "5% depolarising noise". The code, the data and the protocol are unchanged; only the label is fixed. (ritzrl/vqe.py has a separate global-depolarising model that none of the Phase 4 runs use.)
+- Also: simulated seeds 0-4 are random halves of ONE shot draw per geometry (ritzrl/methods.py start), so they are correlated. Phase 5 uses independent draws.
+
+## 10:52 Truncated-PT2 ranker probe (pod, seed 0, dev bonds, results/v4/raw/archb_trunc.json)
+- Epstein-Nesbet string score with the wavefunction cut to its P largest determinants (signed sum, exact diagonal), ranked inside the top-8 heat-bath pool.
+- 240 strings, bonds 1.15/1.45/1.75/2.05/2.40, mean, lookups:
+  P=16: 0.54/2.31/2.52/3.91/3.73, 2.60, 2.1M; P=32: 0.48/0.89/1.97/3.24/3.66, 2.05, 2.6M; P=64: 0.44/0.79/1.84/3.22/3.40, 1.94, 3.7M.
+  Reference (same pod samples): heat-bath 2.70 (0.32M), PT2 1.80 (12.5M).
+- P=64 closes 84% of the heat-bath to PT2 gap at 30% of PT2 lookups. 80 strings: P=64 12.37 vs PT2 11.89, heat-bath 13.56.
+- Lookup convention: every kept determinant is charged all its connections (2 singles + 2 same-spin doubles + opposite-spin pairs = 1,715 for 5 electrons in 12 orbitals); PT2 is charged (outside + inside strings)^2 per round, as before.

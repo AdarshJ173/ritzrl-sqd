@@ -3,7 +3,7 @@
 Sampler: an LUCJ circuit built from CCSD amplitudes (ffsim), applied to the
 Hartree-Fock state and measured in the computational basis. Hardware noise is
 modelled as independent bit flips with probability p on every measured qubit
-(readout + depolarizing-like corruption). This is a simulation, not hardware.
+(a readout-error model; not a depolarizing channel). This is a simulation, not hardware.
 
 A configuration is an integer whose bit p says whether spatial orbital p is
 occupied for one spin. Closed-shell molecules use the same string set for

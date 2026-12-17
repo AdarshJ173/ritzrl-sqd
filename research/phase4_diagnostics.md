@@ -3,7 +3,7 @@
 Status: development data only. Every number below comes from a run logged in `research/phase4_log.md`.
 No held-out data was used. The held-out hardware runs are reported separately once they finish.
 
-Setup unless stated: N2/cc-pVDZ CAS(10e,12o), 792 closed-shell strings per spin, 5% depolarising noise,
+Setup unless stated: N2/cc-pVDZ CAS(10e,12o), 792 closed-shell strings per spin, 5% independent bit-flip noise on every measured qubit (ritzrl/sqd.py noisy_samples),
 bonds 1.15/1.45/1.75/2.05/2.40 Å (now development geometries), seeds 0-4, float64, variational guard on.
 Pod run: RTX 5090 pod c6pk8sc5r4zg2p, 48 vCPU, commit 861b7cf, `scripts/v4_swapgrid.py`, 25 workers, 548 s.
 Full tables: `results/v4/metrics/swapgrid_n2dev.md` and `hw_dev.md` on the HF dataset

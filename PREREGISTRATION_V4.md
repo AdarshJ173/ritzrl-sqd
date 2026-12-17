@@ -60,7 +60,7 @@ Written and committed before any fresh geometry is generated. Development bonds 
 1.90, 2.05, 2.20, 2.40, 2.60, 2.80, 3.00 Å) is development or training data.
 
 **Fresh confirmatory geometries.** N2/cc-pVDZ CAS(10e,12o) at 1.22, 1.52, 1.82, 2.12 and 2.48 Å,
-5% depolarising noise, seeds 0-4, budgets 80, 160 and 240 strings. None of these has been generated.
+5% independent bit-flip noise on every measured qubit (ritzrl/sqd.py noisy_samples), seeds 0-4, budgets 80, 160 and 240 strings. None of these has been generated.
 Leakage tests, run before the confirmatory run: (1) no file under data/ or results/ names any of the
 five bonds; (2) no training manifest lists them; (3) the method's commit predates the commit that
 first builds them. Any failure voids the confirmatory run.
