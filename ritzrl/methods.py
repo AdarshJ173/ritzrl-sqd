@@ -1,6 +1,7 @@
 """Start states and the four ways of growing an SQD subspace."""
 from __future__ import annotations
 
+import os
 import pickle
 from functools import lru_cache
 
@@ -10,7 +11,8 @@ import torch
 from .sqd import all_strings, popcount, sqd, subspace_energy
 from .generator import Generator, bits_to_int, orbital_features
 
-K0, ROUNDS, PER_ROUND = 40, 4, 10
+# subspace budget: K0 start strings, then ROUNDS rounds of PER_ROUND (override with RITZRL_BUDGET="k0,rounds,per_round")
+K0, ROUNDS, PER_ROUND = (int(x) for x in os.environ.get("RITZRL_BUDGET", "40,4,10").split(","))
 
 
 @lru_cache(maxsize=None)

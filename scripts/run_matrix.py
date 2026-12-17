@@ -58,7 +58,8 @@ def _job(args):
         model = SEL[ckpt]
     t = time.time()
     if method == "sci":
-        space, traj = classical_sci(mol, r, 80)
+        from ritzrl.methods import K0, ROUNDS, PER_ROUND
+        space, traj = classical_sci(mol, r, K0 + ROUNDS * PER_ROUND)
     else:
         space, traj = grow(mol, r, p, seed, method, model=model)
     return dict(mol=mol, r=r, p=p, seed=seed, method=method, e_fci=space.e_fci, sec=time.time() - t,
@@ -85,8 +86,10 @@ def main():
     ap.add_argument("--selector", default="results/selector_n2/model.pt")
     ap.add_argument("--workers", type=int, default=os.cpu_count())
     ap.add_argument("--out", required=True)
+    ap.add_argument("--budget", default="40,4,10", help="k0,rounds,per_round: start strings, rounds, strings per round")
     ap.add_argument("--dump", default="", help="tag: also print the output file as chunks for log readback")
     a = ap.parse_args()
+    os.environ["RITZRL_BUDGET"] = a.budget  # read by ritzrl.methods when the workers import it
     rs = [float(x) for x in a.rs.split(",")]
     noise = [float(x) for x in a.noise.split(",")]
     seeds = [int(x) for x in a.seeds.split(",")]
@@ -119,7 +122,7 @@ def main():
             if (i + 1) % 50 == 0 or i + 1 == len(jobs):
                 print(f"{i+1}/{len(jobs)} jobs, {time.time()-t0:.0f}s", flush=True)
                 json.dump(dict(refs=refs, records=res), open(a.out, "w"))
-    json.dump(dict(refs=refs, records=res), open(a.out, "w"))
+    json.dump(dict(refs=refs, records=res, budget=a.budget), open(a.out, "w"))
     print(f"done: {len(res)} records in {time.time()-t0:.0f}s -> {a.out}", flush=True)
     if a.dump:
         dump(a.out, a.dump)
