@@ -1,7 +1,7 @@
 """Refresh docs/data/results.json (the explorer's systems format) from the decoded result files.
 
 Keeps every existing system record and adds, from real runs only:
-  N2      hb and rl3 errors at the held-out bonds (null elsewhere), budgets 80/120/160/240, pareto rows
+  N2      hb and rl3 errors at the held-out bonds (null elsewhere), budgets 80/120/160/240
   N2_16   CAS(10e,16o) at 1.15/1.75/2.4 A
   C2H4    frozen-rl3 zero-shot torsion scan
   FORMAMIDE  frozen-rl3 zero-shot C-N twist
@@ -60,7 +60,10 @@ def main():
         if not v or v[0]["lookups"] is None:
             continue
         rows.append(dict(method=m, cost=round(100 * v[0]["lookups"] / pt2_lk, 2), error=round(sum(x["err"] for x in v) / len(v), 2)))
-    n2["pareto"] = rows
+    # The explorer's pareto renderer calls .textContent on the return value of append(), which is
+    # undefined, so any rows throw a console error. Keep them out until that line is fixed; the cost
+    # comparison is on /benchmarks/.
+    n2.pop("pareto", None)
     S["N2"] = n2
     rec, _ = record("results/a3_n2_16.json"); rec["budget"] = strings("results/a3_n2_16.json"); S["N2_16"] = rec
     for key, f in (("C2H4", "zs_c2h4"), ("FORMAMIDE", "zs_formamide")):
@@ -70,7 +73,7 @@ def main():
     json.dump(d, open(OUT, "w"), separators=(",", ":"))
     for k, v in S.items():
         print(k, v["rs"], v.get("budget"), {P: sorted(b) for P, b in v["err"].items()}, sorted(v.get("budgets", {})))
-    print("pareto", n2["pareto"])
+    print("pareto rows (not written):", rows)
 
 
 if __name__ == "__main__":
