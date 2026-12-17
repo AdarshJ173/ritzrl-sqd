@@ -83,6 +83,38 @@ def grow(args):
             cand, score, look = pool_of(space, c, strs, 8)
             lookups += look
             new = cand[np.argsort(-score)[:PER]]
+        elif method.split("_")[0] in ("sgn", "inc", "sgnnum", "incnum"):
+            # Track A (Phase 5): partial H*psi over the P largest determinants, ranked in the top-8 pool.
+            # sgn: (sum_J H_IJ c_J)^2 / gap; inc: sum_J (H_IJ c_J)^2 / gap; *num: numerator only.
+            # Both summed over the determinants a new string x adds, (x,t), (t,x), (x,x).
+            from math import comb
+            from pyscf.fci import cistring, direct_spin1
+            from ritzrl.pt2 import _ham
+            from ritzrl.sqd import all_strings
+            kind, P = method.split("_")[0], int(method.split("_")[1])
+            cand, _, look = pool_of(space, c, strs, 8)
+            h2e, hd = _ham(space)
+            full = all_strings(space.norb, space.nelec[0]); nfull = len(full)
+            addr = cistring.strs2addr(space.norb, space.nelec[0], strs)
+            flat = np.argsort(-np.abs(c).ravel())[:min(P, c.size)]
+            ia, ib = np.unravel_index(flat, c.shape)
+            if kind.startswith("sgn"):
+                C = np.zeros((nfull, nfull)); C[addr[ia], addr[ib]] = c[ia, ib]
+                num = direct_spin1.contract_2e(h2e, C, space.norb, space.nelec).reshape(nfull, nfull) ** 2
+            else:
+                num = np.zeros((nfull, nfull))
+                for a_, b_ in zip(ia, ib):
+                    C = np.zeros((nfull, nfull)); C[addr[a_], addr[b_]] = c[a_, b_]
+                    num += direct_spin1.contract_2e(h2e, C, space.norb, space.nelec).reshape(nfull, nfull) ** 2
+            if kind in ("sgn", "inc"):
+                num = num / np.maximum(hd - (e - space.ecore), 1e-6)
+            cad = cistring.strs2addr(space.norb, space.nelec[0], cand)
+            sc = num[np.ix_(cad, addr)].sum(1) + num[np.ix_(addr, cad)].sum(0) + num[cad, cad]
+            no = space.nelec[0]; nv = space.norb - no
+            ns, nd = no * nv, comb(no, 2) * comb(nv, 2)
+            # kept dets charged all connections; incremental diagonal 2*n_el per (x,t) determinant
+            lookups += look + len(flat) * (2 * ns + 2 * nd + ns * ns) + (len(cand) * (2 * n + 1) * 2 * no if kind in ("sgn", "inc") else 0)
+            new = cand[np.argsort(-sc)[:PER]]
         elif method.startswith("pt2_trunc"):
             from math import comb
             P = int(method[len("pt2_trunc"):])
