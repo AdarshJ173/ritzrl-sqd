@@ -43,3 +43,44 @@
 - Spearman(PT2 score, exact drop) = 0.99987; top-10 by PT2 = top-10 by exact drop (0.177 mHa either way).
 - The top-8 heat-bath pool holds 91.5% of the exact drop share, top-32 holds 99.3%.
 - So greedy PT2 is greedy-exact here; any gain at 240 must come from non-greedy moves or another representation.
+
+## 11:16 Track A grid (pod, seed 0, 5 dev bonds, ecb2afe; results/v5/raw/trackA_s0.json on the pod)
+Ranking inside the top-8 heat-bath pool by a partial H*psi over the P largest determinants.
+sgn = signed (sum H c)^2 / gap, inc = incoherent sum (H c)^2 / gap, *num = numerator only.
+
+| Method | 240 strings, 1.15/1.45/1.75/2.05/2.40 Å | Mean | Lookups (mean) | Seconds |
+|---|---|---|---|---|
+| heat-bath (Phase 4 pod) | 0.56/1.25/2.31/5.44/3.92 | 2.70 | 0.32M | |
+| sgnnum_16 | 0.54/2.31/2.54/3.95/3.70 | 2.61 | 0.87M | 27 |
+| incnum_16 | 0.56/2.32/2.50/3.80/3.67 | 2.57 | 0.87M | 144 |
+| sgn_16 | 0.54/2.31/2.52/3.91/3.73 | 2.60 | 2.27M | 27 |
+| inc_16 | 0.55/2.31/2.52/3.88/3.75 | 2.60 | 2.27M | 143 |
+| sgnnum_32 | 0.48/0.89/2.14/3.24/3.67 | 2.08 | 1.42M | 27 |
+| sgn_32 | 0.48/0.89/1.97/3.24/3.66 | 2.05 | 4.16M | 27 |
+| sgnnum_64 | 0.45/0.79/1.81/3.21/3.41 | 1.93 | 2.51M | 28 |
+| PT2 (Phase 4 pod) | 0.34/0.70/1.63/3.09/3.23 | 1.80 | 12.5M | |
+
+- Signed vs incoherent: no difference at P=16 (2.60 vs 2.60). The energy gap adds lookups and no accuracy.
+  What matters is how many determinants feed the numerator: 1.45 Å goes 2.31 -> 0.89 between P=16 and 32.
+- Best: sgnnum_64 = 1.93 mHa at 20% of PT2's lookups (0.13 mHa above PT2). The T3 bar (<= 5% lookups,
+  within 0.2 mHa) is not met: at 11% (sgnnum_32) the error is 2.08.
+- 80 strings: sgnnum_64 12.30 vs PT2 11.89 vs heat-bath 13.56.
+- Seconds are per whole growth run including solves (incoherent is slow because it loops one
+  contraction per determinant; not optimised).
+- Caveat: these runs used the PT2 cache before the 11:14 fix (below); only canonical N2 spaces were
+  loaded, and the audit below checks whether that pattern was ever affected.
+
+## 11:14 Bug: PT2 Hamiltonian cache keyed by id(space)
+- ritzrl/pt2.py cached (h2e, hdiag) under id(space). When a space object is freed, Python can give its
+  id to a new object, which then gets the old object's Hamiltonian. Found because the Track D pilot
+  (which makes rotated copies of a space) gave two different canonical PT2 trajectories for the same
+  bond and seed (2.05 Å, 80 strings: 18.12 vs 32.93 mHa): a freed rotated copy's Hamiltonian was
+  served to the next canonical space. Energies stay variational (solves use the right integrals);
+  only the PT2 ranking is corrupted.
+- Fix 2121b0f: the cache stores the space and checks identity; tests/test_pt2_cache.py.
+- Exposure: all hardware runs (dev H2O/CH2 and held-out CO2/C2H4/N2 6-31G) are safe: systems that could
+  share an id either have identical integrals (fez vs fezm of the same molecule, checked) or different
+  string counts (a stale entry would crash on shape, not mislead). Simulated N2 runs across bonds have
+  equal shapes, so a cross-bond reuse would be silent. A stress test (60 loads, random bond order)
+  saw 55 id reuses, all landing on the same bond. Audit: rerun the 25-run N2 PT2/heat-bath baseline
+  with the fix and compare with the Phase 4 numbers (running).
