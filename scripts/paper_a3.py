@@ -165,6 +165,15 @@ in each active space.""")
         name = "Ethylene" if r["mol"] == "C2H4" else "Formamide"
         tr = "\n".join(f"{b} & " + " & ".join(f(r['data'][NOISE][m][i]['err'] if r['data'][NOISE].get(m) and r['data'][NOISE][m][i] else None)
                                              for m in ('hb', 'rl3', 'pt2', 'more_shots')) + " \\\\" for i, b in enumerate(rs))
+        E = lambda m: [x["err"] if x else None for x in r["data"][NOISE].get(m, [])]
+        hb, rl, pt = E("hb"), E("rl3"), E("pt2")
+        ok = [i for i in range(len(rs)) if None not in (hb[i], rl[i], pt[i])]
+        wins = sum(rl[i] <= hb[i] - 0.1 for i in ok)
+        gap = max(hb[i] - pt[i] for i in ok)
+        worst = max(ok, key=lambda i: rl[i] - hb[i])
+        out.append(name + f" (5\\% noise): rl3 beats heat-bath by at least 0.1 mHa at {wins} of {len(ok)} angles; "
+                   f"heat-bath is never more than {gap:.2f} mHa behind PT2, so there is no opening for a learned proposer here. "
+                   f"rl3's worst angle is {rs[worst]}$^\\circ$, {rl[worst] - hb[worst]:+.2f} mHa against heat-bath.")
         out.append(r"""
 \begin{table}[t]\centering\caption{""" + name + r""" torsion, zero-shot, 5\% noise, error vs FCI (mHa).}
 \footnotesize\begin{tabular}{rrrrr}\toprule Angle ($^\circ$) & HB & rl3 & PT2 & Plain\\\midrule
