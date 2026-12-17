@@ -73,9 +73,16 @@ def propose_generator(space, strs, occ, occ_samp, n, rng, model=None, n_draw=256
 
 def propose_pt2(space, strs, occ, occ_samp, n, rng, **_):
     """AS-SQD-style Epstein-Nesbet acquisition: the n strings with the largest PT2 score."""
+    import time
     from .pt2 import solve, string_scores
+    from .rl3 import COST
+    t = time.time()
     e, c, s, _ = solve(space, strs)
     pool, sc, _ = string_scores(space, e, c, s)
+    n_str = len(pool) + len(s)
+    COST["proposals"] += 1; COST["candidates"] += len(pool)
+    COST["lookups"] += n_str * n_str  # sigma over every determinant of the full space
+    COST["select_sec"] += time.time() - t
     return pool[np.argsort(-sc)[:n]]
 
 
