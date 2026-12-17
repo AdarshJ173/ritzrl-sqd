@@ -113,31 +113,63 @@ def exact_single(space, e, c, strs, workers):
     return out
 
 
+def hb_swap(space, e, c, strs, m=10, iters=8):
+    """Fixed-size refinement using only heat-bath candidates and heat-bath scores (no PT2)."""
+    from ritzrl.pt2 import solve
+    from ritzrl.heatbath import hb_candidates
+    log, look = [], 0
+    for it in range(iters):
+        w = 0.5 * ((c ** 2).sum(1) + (c ** 2).sum(0))
+        drop = strs[np.argsort(w)[:m]]
+        cand, score, _, cost = hb_candidates(space, c, strs, k=8)
+        look += cost["lookups"]
+        add = cand[np.argsort(-score)[:m]]
+        e2, c2, s2, _ = solve(space, np.union1d(np.setdiff1d(strs, drop), add))
+        log.append([it, m, round(mha(space, e2), 4), bool(e2 < e - 1e-12)])
+        if e2 < e - 1e-12:
+            e, c, strs = e2, c2, s2
+        elif m > 1:
+            m = max(1, m // 2)
+        else:
+            break
+    return e, c, strs, log, look
+
+
 def one(r, seed, p, exact_at, workers, mol="N2"):
     from ritzrl.methods import start
+    from ritzrl.pt2 import solve, string_scores
+    from ritzrl.heatbath import hb_candidates
+    from ritzrl.sqd import all_strings
     space, _, s0, _, _ = start(mol, r, p, seed)
     e0, w = fci_weights(space)
     assert abs(e0 - space.e_fci) < 1e-7
-    from ritzrl.pt2 import solve
-    from ritzrl.sqd import all_strings
     full = all_strings(space.norb, space.nelec[0])
     order = np.argsort(-w)
-    rows = []
+    s0set = set(s0.tolist())
+    outside = [i for i in order if full[i] not in s0set]
+    ep, cp, sp = solve(space, s0)[:3]
+    eh, ch, sh = ep, cp, sp
+    rows, ex = [], None
     for B in BUDGETS:
+        while len(sp) < B:
+            pool, sc, _ = string_scores(space, ep, cp, sp)
+            ep, cp, sp, _ = solve(space, np.union1d(sp, pool[np.argsort(-sc)[:min(10, B - len(sp))]]))
+        while len(sh) < B:
+            cand, score, _, _ = hb_candidates(space, ch, sh, k=8)
+            eh, ch, sh, _ = solve(space, np.union1d(sh, cand[np.argsort(-score)[:min(10, B - len(sh))]]))
         eo = solve(space, full[order[:B]])[0]
-        outside = [i for i in order if full[i] not in set(s0.tolist())][:max(0, B - len(s0))]
-        ef = solve(space, np.union1d(s0, full[outside]))[0]
-        ep, cp, sp = pt2_grow(space, s0, B)
+        ef = solve(space, np.union1d(s0, full[outside[:max(0, B - len(s0))]]))[0]
         es, _, _, slog, nsol = swap_refine(space, ep, cp, sp)
+        ehs, _, _, hlog, hlook = hb_swap(space, eh, ch, sh)
         rows.append(dict(B=B, weight_oracle=mha(space, eo), start_fill=mha(space, ef), pt2=mha(space, ep),
-                         swap=mha(space, es), swap_solves=nsol, swap_log=slog))
+                         swap=mha(space, es), swap_solves=nsol, swap_log=slog,
+                         hb=mha(space, eh), hb_swap=mha(space, ehs), hb_swap_lookups=hlook, hb_swap_log=hlog))
         print(f"r={r} B={B}: oracle {rows[-1]['weight_oracle']:.2f} start+fill {rows[-1]['start_fill']:.2f} "
-              f"pt2 {rows[-1]['pt2']:.2f} swap {rows[-1]['swap']:.2f}", flush=True)
-    ex = None
-    if exact_at:
-        ep, cp, sp = pt2_grow(space, s0, exact_at)
-        ex = exact_single(space, ep, cp, sp, workers)
-        print(f"r={r} exact@{exact_at}: {json.dumps(ex)}", flush=True)
+              f"pt2 {rows[-1]['pt2']:.2f} pt2+swap {rows[-1]['swap']:.2f} hb {rows[-1]['hb']:.2f} "
+              f"hb+swap {rows[-1]['hb_swap']:.2f}", flush=True)
+        if exact_at == B:
+            ex = exact_single(space, ep, cp, sp, workers)
+            print(f"r={r} exact@{B}: {json.dumps(ex)}", flush=True)
     return dict(mol=mol, r=r, seed=seed, p=p, e_fci=space.e_fci, rows=rows, exact=ex, exact_at=exact_at)
 
 
