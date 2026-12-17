@@ -93,13 +93,61 @@ def classical_sci(name, r, n_total, per_round=PER_ROUND):
     return space, traj
 
 
-PROPOSERS = {"pt2": propose_pt2, "random": propose_random, "heuristic": propose_heuristic, "ritzrl": propose_generator}
+def sample_counts(name, r, p, seed):
+    """Counts of valid strings in the same half of the shots that start() uses."""
+    d = load(name, r)
+    al, be = d["samples"][p]
+    idx = np.random.default_rng(seed).choice(len(al), size=len(al) // 2, replace=False)
+    raw = np.concatenate([al[idx], be[idx]])
+    raw = raw[popcount(raw) == d["space"].nelec[0]]
+    v, c = np.unique(raw, return_counts=True)
+    return dict(zip(v.tolist(), c.tolist()))
+
+
+def propose_selector(space, strs, occ, occ_samp, n, rng, model=None, counts=None, **_):
+    """Frozen RitzRL selector, greedy (top-n by policy score)."""
+    from .pt2 import solve
+    from .selector import candidate_features
+    e, c, s, o = solve(space, strs)
+    pool, f = candidate_features(space, e, c, s, o, counts or {})
+    return pool[model.greedy(torch.tensor(f), n)]
+
+
+PROPOSERS = {"selector": propose_selector, "pt2": propose_pt2, "random": propose_random, "heuristic": propose_heuristic, "ritzrl": propose_generator}
+
+
+def classical_start(name, r, kind, seed, k0=K0):
+    """Controls for the PT2 arm that use no quantum samples, with the same 40-string start size.
+    kind="random": k0 uniformly random valid strings (always including HF).
+    kind="diag": the k0 strings whose closed-shell determinant |s,s> has the lowest diagonal energy."""
+    from .pt2 import _ham
+    space = load(name, r)["space"]
+    pool = all_strings(space.norb, space.nelec[0])
+    hf = (1 << space.nelec[0]) - 1
+    if kind == "random":
+        rng = np.random.default_rng(seed + 777)
+        rest = rng.choice(pool[pool != hf], size=k0 - 1, replace=False)
+        strs = np.union1d(rest, [hf])
+    elif kind == "diag":
+        _, hdiag = _ham(space)
+        idx = np.argsort(np.diag(hdiag))[:k0]
+        strs = np.sort(pool[idx])
+    else:
+        raise ValueError(kind)
+    e, occ = subspace_energy(space, strs)
+    return space, e, strs, occ
 
 
 def grow(name, r, p, seed, method, model=None, added=None):
     """Return energy trajectory (list over rounds) for one method.
-    If `added` is a list, (round, string, energy drop mHa) records are appended to it."""
-    space, e, strs, occ, occ_samp = start(name, r, p, seed)
+    If `added` is a list, (round, string, energy drop mHa) records are appended to it.
+    Methods pt2_random and pt2_diag replace the quantum start by a classical one, then run PT2 rounds."""
+    if method in ("pt2_random", "pt2_diag"):
+        space, e, strs, occ = classical_start(name, r, method.split("_")[1], seed)
+        occ_samp, method = None, "pt2"
+    else:
+        space, e, strs, occ, occ_samp = start(name, r, p, seed)
+    counts = sample_counts(name, r, p, seed) if method == "selector" else None
     rng = np.random.default_rng(seed + 12345)
     traj = [(len(strs), e)]
     if method == "more_shots":
@@ -111,7 +159,7 @@ def grow(name, r, p, seed, method, model=None, added=None):
             traj.append((len(s), ek))
         return space, traj
     for _ in range(ROUNDS):
-        new = PROPOSERS[method](space, strs, occ, occ_samp, PER_ROUND, rng, model=model)
+        new = PROPOSERS[method](space, strs, occ, occ_samp, PER_ROUND, rng, model=model, counts=counts)
         strs = np.union1d(strs, new)
         e_prev = e
         e, occ = subspace_energy(space, strs)
