@@ -39,13 +39,15 @@ const hideTip = () => { tip.hidden = true; };
 const row = (k, v, c) => `<div class="r"><span>${c ? `<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:6px"></i>` : ""}${k}</span><span>${v}</span></div>`;
 
 // ---------- controls ----------
+// noise keys exactly as written in results.json (e.g. "0.0", "0.05")
+const noiseKeys = () => Object.keys(S.D.err).sort((a, b) => +a - +b);
 function buildControls() {
   const np = $("#noise-pills");
-  for (const p of S.D.noise) {
-    const b = document.createElement("button");
-    b.className = "pill"; b.setAttribute("role", "radio"); b.dataset.p = String(p);
+  for (const key of noiseKeys()) {
+    const p = +key, b = document.createElement("button");
+    b.className = "pill"; b.setAttribute("role", "radio"); b.dataset.p = key;
     b.textContent = p === 0 ? "No noise" : `${pct(p)} readout noise`;
-    b.onclick = () => { S.P = String(p); update(); };
+    b.onclick = () => { S.P = key; update(); };
     np.appendChild(b);
   }
   const mp = $("#method-pills");
@@ -264,7 +266,7 @@ function testTable(P, arms, rows) {
   return h + "</tbody></table>";
 }
 function drawTests() {
-  const D = S.D, P = "0.05", held = D.rs.map((_, i) => i).filter((i) => D.held[i]);
+  const D = S.D, P = noiseKeys().at(-1), held = D.rs.map((_, i) => i).filter((i) => D.held[i]);
   const has = (m) => D.methods.some((x) => x.id === m);
   const c = [];
   // Test 1
@@ -297,7 +299,7 @@ async function main() {
   S.D = await res.json();
   const D = S.D;
   S.r = Math.max(0, D.rs.indexOf(1.75));
-  S.P = String(D.noise[D.noise.length - 1]);
+  S.P = noiseKeys().at(-1);
   D.methods.forEach((m) => m.id !== "random" && S.shown.add(m.id));
   buildControls(); initMol(); update(); drawTests();
   bindPES();
