@@ -80,3 +80,12 @@ footer{max-width:1200px;margin:40px auto 0;padding:24px clamp(16px,4vw,48px) 48p
 #tip .r span:last-child{font-family:var(--mono)}
 #tip .h{font-weight:600;margin-bottom:3px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+.paper article{max-width:780px;padding:48px 0 80px}
+.pactions{display:flex;gap:8px;align-items:center;margin:18px 0 28px}
+.pactions a.pill:hover{text-decoration:none}
+.abstract{font-size:16px;line-height:1.65;color:var(--ink)}
+.pfig{margin:28px 0;border:1px solid var(--line);border-radius:10px;padding:14px}
+.pfig img{width:100%;height:auto;display:block}
+.pfig figcaption{font-weight:400;color:var(--ink2);font-size:13.5px;margin:8px 0 0}
+.bib{font-family:var(--mono);font-size:12.5px;background:var(--soft);padding:14px 16px;border-radius:8px;overflow-x:auto;white-space:pre}
+.pill.small{font-size:12px;padding:3px 10px;margin-left:auto}

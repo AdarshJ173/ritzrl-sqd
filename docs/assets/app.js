@@ -208,16 +208,22 @@ function initMol() {
   bonds.forEach((b) => { b.rotation.z = Math.PI / 2; scene.add(b); });
   scene.add(a1, a2);
   const ctl = new OrbitControls(cam, R.domElement); ctl.enableDamping = true; ctl.enablePan = false; ctl.minDistance = 4; ctl.maxDistance = 14;
-  Object.assign(M, { host, R, scene, cam, a1, a2, bonds, bondMat, ctl, cur: 1.75, target: 1.75 });
+  const cloud = new THREE.Group(); scene.add(cloud);
+  const mkMat = (c) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: 0.42, roughness: 0.6, side: THREE.DoubleSide, depthWrite: false });
+  Object.assign(M, { host, R, scene, cam, a1, a2, bonds, bondMat, ctl, cur: 1.75, target: 1.75, cloud, matPlus: mkMat(0x0072b2), matMinus: mkMat(0xd55e00), dens: null, densKey: null, showDens: true });
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; R.setSize(w, h, false); R.domElement.style.width = "100%"; R.domElement.style.height = "100%"; cam.aspect = w / h; cam.updateProjectionMatrix(); };
   new ResizeObserver(resize).observe(host); resize();
   const ray = new THREE.Raycaster(), v = new THREE.Vector2();
   R.domElement.addEventListener("pointermove", (ev) => {
     const b = R.domElement.getBoundingClientRect(); v.set(((ev.clientX - b.left) / b.width) * 2 - 1, -((ev.clientY - b.top) / b.height) * 2 + 1);
     ray.setFromCamera(v, cam);
-    const hit = ray.intersectObjects([a1, a2, ...bonds])[0];
+    const hit = ray.intersectObjects([a1, a2, ...bonds, ...(M.showDens ? cloud.children : [])])[0];
     if (!hit) return hideTip();
     const i = S.r, D = S.D;
+    if (hit.object.userData.sign) {
+      const g = M.dens?.geometries?.[M.densKey];
+      return showTip(ev, `<div class="h">${hit.object.userData.sign > 0 ? "Electrons gained" : "Electrons lost"} through correlation</div>` + row("Surface", `Δρ = ${hit.object.userData.sign > 0 ? "+" : "−"}${g.iso} e/bohr³`) + row("Electrons moved, whole molecule", fmt(g.moved_electrons, 3)) + row("Δρ", "exact FCI density minus Hartree-Fock density"));
+    }
     if (hit.object === a1 || hit.object === a2) showTip(ev, `<div class="h">Nitrogen</div>` + row("Atomic number", 7) + row("Active electrons, both atoms", 10) + row("Basis", D.basis));
     else showTip(ev, `<div class="h">N–N bond, ${D.rs[i].toFixed(2)} Å</div>` + row("Hartree-Fock weight in FCI", D.hf_weight[i] == null ? "n/a" : pct(D.hf_weight[i])) + row("Correlation energy", `${fmt((D.exact.fci[i] - D.exact.hf[i]) * 1000, 1)} mHa`));
   });
@@ -229,9 +235,30 @@ function initMol() {
     const w = S.D?.hf_weight?.[S.r];
     bondMat.opacity = w == null ? 0.85 : 0.25 + 0.7 * w; // bond drawn as strong as the HF weight (real data)
     bonds.forEach((b, k) => { b.scale.y = 2 * half; b.position.set(0, (k - 1) * 0.16, 0); });
+    cloud.visible = M.showDens;
     ctl.update(); R.render(scene, cam); requestAnimationFrame(tick);
   };
   tick();
+}
+
+// ---------- correlation density (exact FCI 1-RDM minus HF), precomputed by scripts/export_density.py ----------
+function surface(s, mat, sign, r) {
+  const g = new THREE.BufferGeometry(), v = new Float32Array(s.v.length);
+  for (let k = 0; k < s.v.length; k += 3) { v[k] = (s.v[k + 2] - r / 2) * 1.2; v[k + 1] = s.v[k + 1] * 1.2; v[k + 2] = s.v[k] * 1.2; }
+  g.setAttribute("position", new THREE.BufferAttribute(v, 3));
+  g.setIndex(s.f); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); m.userData.sign = sign; return m;
+}
+function drawDensity() {
+  if (!M.dens || !M.cloud) return;
+  const i = M.dens.geometries.findIndex((g) => Math.abs(g.r - S.D.rs[S.r]) < 1e-6);
+  if (i === M.densKey) return;
+  M.densKey = i;
+  M.cloud.children.forEach((c) => c.geometry.dispose()); M.cloud.clear();
+  if (i < 0) return;
+  const g = M.dens.geometries[i];
+  if (g.plus) M.cloud.add(surface(g.plus, M.matPlus, 1, g.r));
+  if (g.minus) M.cloud.add(surface(g.minus, M.matMinus, -1, g.r));
 }
 
 // ---------- readout ----------
@@ -241,6 +268,8 @@ function drawReadout() {
   const tag = $("#split-tag"); tag.textContent = D.held[i] ? "held out from training" : "training bond length"; tag.className = "tag" + (D.held[i] ? " held" : "");
   let h = `<tr><td>Exact energy (FCI)</td><td>${fmt(D.exact.fci[i], 5)} Ha</td></tr>`;
   h += `<tr><td>Hartree-Fock weight in FCI</td><td>${D.hf_weight[i] == null ? "n/a" : pct(D.hf_weight[i])}</td></tr>`;
+  const dg = M.dens?.geometries?.find((g) => Math.abs(g.r - D.rs[i]) < 1e-6);
+  if (dg) h += `<tr><td>Electrons moved by correlation</td><td>${fmt(dg.moved_electrons, 3)}</td></tr>`;
   h += `<tr><td>Plain SQD start, 40 strings</td><td>${fmt(D.sqd_start[S.P][i]?.mean)} mHa</td></tr>`;
   const rows = D.methods.filter((m) => S.shown.has(m.id) && st[m.id][i]).map((m) => [m, st[m.id][i]]).sort((a, b) => a[1].mean - b[1].mean);
   for (const [m, x] of rows) h += `<tr><td><span class="sw" style="background:${COLORS[m.id]}"></span>${m.label}</td><td class="${x.mean <= D.chem_acc_mha ? "ok" : ""}">${fmt(x.mean)} ± ${fmt(x.sd)} mHa</td></tr>`;
@@ -292,7 +321,7 @@ function drawTests() {
 
 // ---------- state ----------
 function setR(i) { S.r = Math.max(0, Math.min(S.D.rs.length - 1, i)); update(); }
-function update() { syncControls(); drawPES(); drawErr(); drawRace(); drawReadout(); drawFinding(); }
+function update() { syncControls(); drawPES(); drawErr(); drawRace(); drawReadout(); drawFinding(); drawDensity(); }
 
 async function main() {
   const res = await fetch("data/results.json");
@@ -304,5 +333,9 @@ async function main() {
   D.methods.forEach((m) => m.id !== "random" && S.shown.add(m.id));
   buildControls(); initMol(); update(); drawTests();
   bindPES();
+  const dr = await fetch("data/density_n2.json");
+  if (dr.ok) { M.dens = await dr.json(); M.densKey = null; update(); }
+  const dp = $("#dens-pill");
+  if (dp) dp.onclick = () => { M.showDens = !M.showDens; dp.setAttribute("aria-pressed", M.showDens); };
 }
 main().catch((e) => { $("#finding").textContent = "The results file could not be loaded: " + e.message; console.error(e); });
