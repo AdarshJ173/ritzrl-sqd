@@ -3,68 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RitzRL-SQD · quantum chemistry cockpit</title>
-<meta name="description" content="A physics-trained generator that repairs noisy quantum samples for sample-based quantum diagonalization, tested frozen on unseen N2 bond lengths against exact FCI.">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<title>RitzRL-SQD: choosing electron configurations for noisy quantum chemistry</title>
+<meta name="description" content="An open benchmark of how to pick electron configurations for sample-based quantum diagonalization (SQD) under readout noise, on N2 bond breaking with 627,264 determinants, checked against exact FCI.">
+<link rel="canonical" href="https://adarshj173.github.io/ritzrl-sqd/">
+<link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
-<header>
-  <div>
-    <h1>RitzRL-SQD</h1>
-    <p class="sub">Repairing noisy quantum samples with a generator graded by the Schrödinger equation. N₂ bond breaking, 627,264 determinants, every number checked against exact FCI.</p>
-  </div>
-  <div class="tags">
-    <span class="tag" data-tip="WoxHack 2026, problem statement 2.1: quantum molecular simulation for drug discovery.">PS 2.1 · Team Imposter</span>
-    <button id="proof" class="pill" data-tip="Moves the sliders through three moments that show the whole result in 30 seconds.">▶ 30-second proof</button>
-  </div>
+<header class="top">
+  <a class="brand" href="./">RitzRL-SQD</a>
+  <nav aria-label="Site">
+    <a href="#explore">Results</a>
+    <a href="#tests">Tests</a>
+    <a href="paper/">Paper</a>
+    <a href="https://github.com/AdarshJ173/ritzrl-sqd">Code</a>
+  </nav>
 </header>
 
 <main>
-  <section class="card" id="mol-card">
-    <div class="card-h"><span>Molecule</span><span id="mol-label" class="mono"></span></div>
-    <div id="mol" data-tip="Drag to rotate, scroll to zoom. Hover the atoms, bond or cloud."></div>
-    <div class="controls">
-      <label data-tip="Distance between the two nitrogen atoms. Past about 1.6 Å the triple bond is breaking and simple methods start to fail.">
-        <span>Bond length <b id="r-val" class="mono"></b> <em id="seen-badge" class="badge"></em></span>
-        <input id="r" type="range" min="0" max="9" step="1" value="6">
-      </label>
-      <label data-tip="Chance that each measured qubit flips by mistake. Real superconducting chips sit around 1 to 5 percent. This is a simulated noise model.">
-        <span>Quantum noise <b id="p-val" class="mono"></b></span>
-        <input id="p" type="range" min="0" max="2" step="1" value="2">
-      </label>
+  <section class="intro">
+    <h1>Which electron configurations should a noisy quantum computer keep?</h1>
+    <p class="lede">Sample-based quantum diagonalization (SQD) samples electron configurations on a quantum computer, then solves the Schrödinger equation exactly inside the space they span. Readout noise corrupts the samples. We compare ways of choosing the configurations, on the breaking of the N₂ triple bond, against the exact answer.</p>
+    <p class="finding" id="finding" aria-live="polite"></p>
+  </section>
+
+  <section id="explore" class="explore" aria-label="Interactive results">
+    <div class="bar">
+      <div class="pills" role="radiogroup" aria-label="Readout noise" id="noise-pills"></div>
+      <div class="pills" role="group" aria-label="Methods shown" id="method-pills"></div>
     </div>
-    <p id="story" class="story"></p>
+
+    <div class="grid two">
+      <figure class="panel" id="pes-panel">
+        <figcaption><span>Potential energy of N₂</span><span class="hint">drag across the curve to change the bond length</span></figcaption>
+        <div class="chart" id="pes" tabindex="0" aria-label="Potential energy curve. Use left and right arrow keys to change the bond length."></div>
+      </figure>
+
+      <figure class="panel" id="mol-panel">
+        <figcaption><span id="mol-title">N₂</span><span class="tag" id="split-tag"></span></figcaption>
+        <div id="mol" aria-label="Three-dimensional view of the N2 molecule at the selected bond length"></div>
+        <table class="readout" id="readout"></table>
+      </figure>
+    </div>
+
+    <div class="grid two">
+      <figure class="panel">
+        <figcaption><span>Error at 80 configurations, all bond lengths</span><span class="hint">mHa, log scale</span></figcaption>
+        <div class="chart" id="err"></div>
+      </figure>
+      <figure class="panel">
+        <figcaption><span id="race-title">Error as the subspace grows</span><span class="hint">mHa, log scale</span></figcaption>
+        <div class="chart" id="race"></div>
+      </figure>
+    </div>
   </section>
 
-  <section class="card" id="race-card">
-    <div class="card-h"><span>Error versus exact answer</span><span class="mono small">mHa, log scale</span></div>
-    <div id="race"></div>
-    <p class="note">Green band: chemical accuracy (1.6 mHa ≈ 1 kcal/mol), the precision drug design needs. All SQD methods end with the same 80 configurations (6,400 determinants, 1% of the full space).</p>
+  <section id="tests" class="tests">
+    <h2>Pre-registered tests</h2>
+    <p class="muted">Each test was written into <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION.md">PREREGISTRATION.md</a> and committed before the method it tests was trained. Bond lengths used for evaluation were never used for training.</p>
+    <div class="grid two" id="test-cards"></div>
   </section>
 
-  <section class="card wide" id="pes-card">
-    <div class="card-h"><span>Energy along the bond-breaking curve</span><span class="mono small">Hartree</span></div>
-    <div id="pes"></div>
-  </section>
-
-  <section class="card wide" id="const-card">
-    <div class="card-h"><span>Which electron configurations each method found</span><span class="mono small" id="const-lab"></span></div>
-    <div id="const"></div>
-    <p class="note">Each dot is one way to place 5 electrons of one spin in 12 orbitals (792 in total), grouped by how many electrons moved away from the Hartree-Fock configuration. Hover any dot.</p>
-  </section>
-
-  <section class="card wide" id="verdict-card">
-    <div class="card-h"><span>Pre-registered test</span><span class="mono small">written before training</span></div>
-    <div id="verdict"></div>
+  <section class="method">
+    <h2>What was computed</h2>
+    <dl class="facts">
+      <div><dt>Molecule</dt><dd>N₂, cc-pVDZ basis, active space of 10 electrons in 12 orbitals (627,264 determinants, 792 strings per spin)</dd></div>
+      <div><dt>Reference</dt><dd>Exact full configuration interaction (FCI) in the active space, from PySCF</dd></div>
+      <div><dt>Sampler</dt><dd>LUCJ circuit from CCSD amplitudes, simulated with ffsim, 20,000 shots, then independent bit-flip readout noise</dd></div>
+      <div><dt>Budget</dt><dd>Every method ends with the same 80 strings per spin (6,400 determinants, 1% of the space)</dd></div>
+      <div><dt>Seeds</dt><dd>3 per setting so far; each seed draws a different half of the shots</dd></div>
+      <div><dt>VQE line</dt><dd>LUCJ ansatz energy under a global depolarizing model, not a hardware run</dd></div>
+    </dl>
   </section>
 </main>
 
 <footer>
-  <p>Prior work we build on and do not claim: GRPO on SQD subspace energy per molecule (IBM, <a href="https://arxiv.org/abs/2612.18880">arXiv 2612.18880</a>); transferable generative SQD trained by likelihood with electron-count masking (<a href="https://arxiv.org/abs/2611.16080">arXiv 2611.16080</a>). Our claim is only the frozen transfer of an energy-reward-trained generator, tested above.</p>
-  <p>Noise is simulated (bit flips on LUCJ samples from ffsim). VQE numbers are the CCSD-initialised LUCJ ansatz energy under a global depolarizing model, not a hardware run. Code and raw results: <a href="https://github.com/AdarshJ173/ritzrl-sqd">github.com/AdarshJ173/ritzrl-sqd</a>.</p>
+  <p>Prior work this builds on and does not claim: GRPO on SQD subspace energy, per molecule (IBM, <a href="https://arxiv.org/abs/2612.18880">arXiv 2612.18880</a>); transferable generative SQD trained by likelihood with electron-count masking (<a href="https://arxiv.org/abs/2611.16080">arXiv 2611.16080</a>); learned proposers versus Epstein-Nesbet selection (<a href="https://arxiv.org/abs/2608.05314">arXiv 2608.05314</a>).</p>
+  <p>Every number on this page is read from <a href="data/results.json">data/results.json</a>, which is generated by <code>scripts/export_site.py</code> from the raw files in <code>results/</code>.</p>
 </footer>
-<div id="tip" role="tooltip"></div>
-<script type="module" src="app.js"></script>
+
+<div id="tip" role="tooltip" hidden></div>
+<script type="module" src="assets/app.js"></script>
 </body>
 </html>
