@@ -105,11 +105,53 @@ def oracle_tables(path):
     return "\n".join(out)
 
 
+def swapgrid_tables(path):
+    """Same-size refinement over bonds and seeds: mean error, wins vs PT2 growth, mean cost."""
+    d = json.load(open(path))
+    recs = d["records"]
+    out = []
+    for B in d["checks"]:
+        rows = [row for x in recs for row in x["rows"] if row["B"] == B]
+        if not rows:
+            continue
+        keys = [k for k in rows[0] if k != "B"]
+        out.append(f"### {B} strings, {len(rows)} (bond, seed) runs\n")
+        out.append("| start + rule | mean err | min | max | beats PT2 growth by >=0.1 | solves | solve s | score s | lookups |")
+        out.append("|---|---|---|---|---|---|---|---|---|")
+        for k in keys:
+            e = np.array([r[k]["err"] for r in rows])
+            wins = sum(r[k]["err"] <= r["pt2"]["err"] - 0.1 for r in rows)
+            cst = [r[k]["cost"] for r in rows]
+            m = lambda f: np.mean([c[f] for c in cst])  # noqa: E731
+            out.append(f"| {k} | {e.mean():.2f} | {e.min():.2f} | {e.max():.2f} | {wins}/{len(rows)} | "
+                       f"{m('solves'):.1f} | {m('sec'):.1f} | {m('score_sec'):.1f} | {m('lookups'):,.0f} |")
+        out.append("")
+        out.append(f"Per bond, mean over seeds ({B} strings):\n")
+        rs = sorted({x["r"] for x in recs})
+        out.append("| start + rule | " + " | ".join(f"{r} Å" for r in rs) + " |")
+        out.append("|---|" + "---|" * len(rs))
+        for k in keys:
+            vals = []
+            for r in rs:
+                e = [row[k]["err"] for x in recs if x["r"] == r for row in x["rows"] if row["B"] == B]
+                vals.append(f"{np.mean(e):.2f}" if e else "-")
+            out.append(f"| {k} | " + " | ".join(vals) + " |")
+        out.append("")
+    return "\n".join(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("grow")
+    ap.add_argument("grow", nargs="?")
     ap.add_argument("--oracle", nargs="*", default=[])
+    ap.add_argument("--swapgrid", nargs="*", default=[])
     a = ap.parse_args()
+    for path in a.swapgrid:
+        print(swapgrid_tables(path))
+    if a.grow is None:
+        for path in a.oracle:
+            print(oracle_tables(path))
+        return
     for path in a.oracle:
         print(oracle_tables(path))
     recs = load(a.grow)
