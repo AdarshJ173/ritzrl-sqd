@@ -31,8 +31,11 @@ def main():
     ap.add_argument("--rs", default="heldout")
     ap.add_argument("--out", default="results/eval_heldout.json")
     ap.add_argument("--baselines", type=int, default=1)
+    ap.add_argument("--noise", default="0.02,0.05")
     a = ap.parse_args()
-    rs = HELD_OUT if a.rs == "heldout" else TRAIN if a.rs == "train" else [float(x) for x in a.rs.split(",")]
+    global NOISE
+    NOISE = [float(x) for x in a.noise.split(",")]
+    rs = HELD_OUT if a.rs == "heldout" else TRAIN if a.rs == "train" else sorted(HELD_OUT + TRAIN) if a.rs == "all" else [float(x) for x in a.rs.split(",")]
     jobs = []
     for r in rs:
         for p in NOISE:

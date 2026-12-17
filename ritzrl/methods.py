@@ -72,8 +72,9 @@ def propose_generator(space, strs, occ, occ_samp, n, rng, model=None, n_draw=256
 PROPOSERS = {"random": propose_random, "heuristic": propose_heuristic, "ritzrl": propose_generator}
 
 
-def grow(name, r, p, seed, method, model=None):
-    """Return energy trajectory (list over rounds) for one method."""
+def grow(name, r, p, seed, method, model=None, added=None):
+    """Return energy trajectory (list over rounds) for one method.
+    If `added` is a list, (round, string, energy drop mHa) records are appended to it."""
     space, e, strs, occ, occ_samp = start(name, r, p, seed)
     rng = np.random.default_rng(seed + 12345)
     traj = [(len(strs), e)]
@@ -88,6 +89,9 @@ def grow(name, r, p, seed, method, model=None):
     for _ in range(ROUNDS):
         new = PROPOSERS[method](space, strs, occ, occ_samp, PER_ROUND, rng, model=model)
         strs = np.union1d(strs, new)
+        e_prev = e
         e, occ = subspace_energy(space, strs)
         traj.append((len(strs), e))
+        if added is not None:
+            added += [(len(traj) - 1, int(x), (e_prev - e) * 1000) for x in new]
     return space, traj

@@ -1,2 +1,70 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>RitzRL-SQD</title></head>
-<body style="font-family:system-ui;margin:4rem;max-width:40rem"><h1>RitzRL-SQD</h1><p>Live demo is being built. Team Imposter, WoxHack 2026, PS 2.1.</p></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RitzRL-SQD · quantum chemistry cockpit</title>
+<meta name="description" content="A physics-trained generator that repairs noisy quantum samples for sample-based quantum diagonalization, tested frozen on unseen N2 bond lengths against exact FCI.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>RitzRL-SQD</h1>
+    <p class="sub">Repairing noisy quantum samples with a generator graded by the Schrödinger equation. N₂ bond breaking, 627,264 determinants, every number checked against exact FCI.</p>
+  </div>
+  <div class="tags">
+    <span class="tag" data-tip="WoxHack 2026, problem statement 2.1: quantum molecular simulation for drug discovery.">PS 2.1 · Team Imposter</span>
+    <button id="proof" class="pill" data-tip="Moves the sliders through three moments that show the whole result in 30 seconds.">▶ 30-second proof</button>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="mol-card">
+    <div class="card-h"><span>Molecule</span><span id="mol-label" class="mono"></span></div>
+    <div id="mol" data-tip="Drag to rotate, scroll to zoom. Hover the atoms, bond or cloud."></div>
+    <div class="controls">
+      <label data-tip="Distance between the two nitrogen atoms. Past about 1.6 Å the triple bond is breaking and simple methods start to fail.">
+        <span>Bond length <b id="r-val" class="mono"></b> <em id="seen-badge" class="badge"></em></span>
+        <input id="r" type="range" min="0" max="9" step="1" value="6">
+      </label>
+      <label data-tip="Chance that each measured qubit flips by mistake. Real superconducting chips sit around 1 to 5 percent. This is a simulated noise model.">
+        <span>Quantum noise <b id="p-val" class="mono"></b></span>
+        <input id="p" type="range" min="0" max="2" step="1" value="2">
+      </label>
+    </div>
+    <p id="story" class="story"></p>
+  </section>
+
+  <section class="card" id="race-card">
+    <div class="card-h"><span>Error versus exact answer</span><span class="mono small">mHa, log scale</span></div>
+    <div id="race"></div>
+    <p class="note">Green band: chemical accuracy (1.6 mHa ≈ 1 kcal/mol), the precision drug design needs. All SQD methods end with the same 80 configurations (6,400 determinants, 1% of the full space).</p>
+  </section>
+
+  <section class="card wide" id="pes-card">
+    <div class="card-h"><span>Energy along the bond-breaking curve</span><span class="mono small">Hartree</span></div>
+    <div id="pes"></div>
+  </section>
+
+  <section class="card wide" id="const-card">
+    <div class="card-h"><span>Which electron configurations each method found</span><span class="mono small" id="const-lab"></span></div>
+    <div id="const"></div>
+    <p class="note">Each dot is one way to place 5 electrons of one spin in 12 orbitals (792 in total), grouped by how many electrons moved away from the Hartree-Fock configuration. Hover any dot.</p>
+  </section>
+
+  <section class="card wide" id="verdict-card">
+    <div class="card-h"><span>Pre-registered test</span><span class="mono small">written before training</span></div>
+    <div id="verdict"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Prior work we build on and do not claim: GRPO on SQD subspace energy per molecule (IBM, <a href="https://arxiv.org/abs/2612.18880">arXiv 2612.18880</a>); transferable generative SQD trained by likelihood with electron-count masking (<a href="https://arxiv.org/abs/2611.16080">arXiv 2611.16080</a>). Our claim is only the frozen transfer of an energy-reward-trained generator, tested above.</p>
+  <p>Noise is simulated (bit flips on LUCJ samples from ffsim). VQE numbers are the CCSD-initialised LUCJ ansatz energy under a global depolarizing model, not a hardware run. Code and raw results: <a href="https://github.com/AdarshJ173/ritzrl-sqd">github.com/AdarshJ173/ritzrl-sqd</a>.</p>
+</footer>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
