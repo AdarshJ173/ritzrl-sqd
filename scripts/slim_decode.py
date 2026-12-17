@@ -34,5 +34,5 @@ for ri, p, s, mi, n, e in rows.tolist():
 k = h["rounds"]
 mean = [dict(method=h["methods"][g[0]], r=h["rs"][g[1]], p=P(g[2]),
              traj=[(int(g[3 + j]), g[3 + k + j] / 100) for j in range(k) if g[3 + j]]) for g in tr.tolist()]
-json.dump(dict(refs=h["refs"], records=recs + h["failed"], budget=h["budget"], mean_traj=mean), open(out, "w"))
+json.dump(dict(refs=h["refs"], cost_means=h.get("cost", {}), records=recs + h["failed"], budget=h["budget"], mean_traj=mean), open(out, "w"))
 print(f"wrote {out}: {len(recs)} runs, {len(mean)} groups, {len(h['failed'])} failed")

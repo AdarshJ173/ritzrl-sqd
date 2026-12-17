@@ -31,7 +31,13 @@ for i, k in enumerate(gk):
         if pts:
             tr[i, 3 + j] = round(np.mean([p[0] for p in pts]))
             tr[i, 3 + nr + j] = round(np.mean([p[2] for p in pts]) * 100)
-head = json.dumps(dict(fmt="slim1", mol=recs[0]["mol"] if recs else None, budget=d.get("budget"), methods=ms,
+cost = {}
+for m in ms:
+    xs = [x for x in recs if x["method"] == m]
+    cost[m] = dict(sec=round(float(np.mean([x.get("sec", 0) for x in xs])), 3),
+                   **{k: round(float(np.mean([(x.get("cost") or {}).get(k, 0) for x in xs])), 3)
+                      for k in ("lookups", "candidates", "select_sec")})
+head = json.dumps(dict(fmt="slim1", cost=cost, mol=recs[0]["mol"] if recs else None, budget=d.get("budget"), methods=ms,
                        rs=rs, ps=ps, refs=d["refs"], rounds=nr, nrows=len(rows), ngroups=len(gk),
                        failed=[{k: x.get(k) for k in ("r", "p", "seed", "method", "error")} for x in d["records"] if "error" in x]),
                   separators=(",", ":")).encode()
