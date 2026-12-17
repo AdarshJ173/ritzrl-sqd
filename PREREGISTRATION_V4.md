@@ -57,3 +57,8 @@ No result on held-out runs changes these criteria. Failures are reported as fail
 
 To be written and committed before any fresh geometry is generated (Step 3). Development bonds
 are 1.15, 1.45, 1.75, 2.05 and 2.40 Å.
+
+**Freeze (Part 1).** The methods and settings for Part 1 are frozen by the commit that adds this
+paragraph: ritzrl/v4/refinement.py and scripts/v4_swapgrid.py as of that commit, m = 10, at most
+8 swap iterations, heat-bath top-8 parents, budgets 80/160/240, seeds 0-4. Held-out runs are
+executed once, by scripts/pod_v4.sh.
