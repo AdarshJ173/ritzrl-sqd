@@ -69,7 +69,31 @@ def propose_generator(space, strs, occ, occ_samp, n, rng, model=None, n_draw=256
     return np.array(out, dtype=np.int64)
 
 
-PROPOSERS = {"random": propose_random, "heuristic": propose_heuristic, "ritzrl": propose_generator}
+def propose_pt2(space, strs, occ, occ_samp, n, rng, **_):
+    """AS-SQD-style Epstein-Nesbet acquisition: the n strings with the largest PT2 score."""
+    from .pt2 import solve, string_scores
+    e, c, s, _ = solve(space, strs)
+    pool, sc, _ = string_scores(space, e, c, s)
+    return pool[np.argsort(-sc)[:n]]
+
+
+def classical_sci(name, r, n_total, per_round=PER_ROUND):
+    """Purely classical selected CI in string space: start from the HF string and
+    add the per_round best PT2 strings until n_total strings. No quantum samples."""
+    from .pt2 import solve, string_scores
+    space = load(name, r)["space"]
+    strs = np.array([(1 << space.nelec[0]) - 1], dtype=np.int64)
+    e, c, strs, _ = solve(space, strs)
+    traj = [(len(strs), e)]
+    while len(strs) < n_total:
+        pool, sc, _ = string_scores(space, e, c, strs)
+        k = min(per_round, n_total - len(strs))
+        e, c, strs, _ = solve(space, np.union1d(strs, pool[np.argsort(-sc)[:k]]))
+        traj.append((len(strs), e))
+    return space, traj
+
+
+PROPOSERS = {"pt2": propose_pt2, "random": propose_random, "heuristic": propose_heuristic, "ritzrl": propose_generator}
 
 
 def grow(name, r, p, seed, method, model=None, added=None):
