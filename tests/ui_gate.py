@@ -82,13 +82,29 @@ def main():
         page.mouse.move(5, 5)
         page.wait_for_timeout(600)
         page.screenshot(path=a.shot, full_page=True)
-        # other pages
-        for extra in ["paper/"]:
-            pg = b.new_page()
-            r = pg.request.get(base + extra)
-            if r.status == 200:
-                check_page(pg, base + extra, problems)
-            pg.close()
+        # benchmarks page: Pareto lines, filled finding, per-bond dots
+        pg = b.new_page(viewport={"width": 1440, "height": 900})
+        check_page(pg, base + "benchmarks/", problems)
+        n = pg.eval_on_selector_all("#pareto svg path", "ps => ps.filter(p => (p.getAttribute('d')||'').length > 10).length")
+        if n < 3 and "No cost data" not in pg.inner_text("#pareto"):
+            problems.append(f"#pareto: only {n} drawn paths")
+        if "mHa" not in pg.inner_text("#finding"):
+            problems.append("benchmarks #finding not filled")
+        if pg.eval_on_selector_all("#perbond svg circle", "c => c.length") < 5:
+            problems.append("#perbond has fewer than 5 points")
+        pg.screenshot(path=a.shot.replace(".png", "_benchmarks.png"), full_page=True)
+        pg.close()
+        # impact page: cited facts present
+        pg = b.new_page()
+        check_page(pg, base + "impact/", problems)
+        if pg.eval_on_selector_all(".fact .src a[href*='arxiv.org/abs/']", "a => a.length") < 4:
+            problems.append("impact: fewer than 4 cited facts")
+        pg.close()
+        # paper page, once it exists
+        pg = b.new_page()
+        if pg.request.get(base + "paper/").status == 200:
+            check_page(pg, base + "paper/", problems)
+        pg.close()
         b.close()
     srv.shutdown()
     problems = [y for x in problems for y in (x() if callable(x) else [x])]
