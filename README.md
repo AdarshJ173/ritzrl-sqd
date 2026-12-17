@@ -35,7 +35,31 @@ Mean error over the 5 held-out N₂ bonds at 5% readout noise, 5 seeds, against 
 | 240 | 2.70 | 2.56 | 1.81 | 8.14 |
 | Screened at 240 | 319,200 | 319,200 | 12,545,280 | none |
 
+![Mean error against strings kept](docs/assets/readme/budget.svg)
+
+![Mean error against determinants screened](docs/assets/readme/cost.svg)
+
 Heat-bath selection screens about 2.5% as many determinants as PT2 and stays within 1 to 2 mHa of it. The learned proposer matches heat-bath at equal cost but does not reliably beat it. Interactive version: [Benchmarks](https://adarshj173.github.io/ritzrl-sqd/benchmarks/).
+
+## Beyond the training set
+
+These runs reuse the frozen rl3 weights without retraining. They are observations, not pre-registered tests.
+
+**N₂ in 16 orbitals**, CAS(10e,16o), about 19 million determinants, 80 strings, 5% noise, 3 seeds (mHa vs FCI):
+
+| r (Å) | Heat-bath CI | rl3 | PT2 |
+|---|---|---|---|
+| 1.15 | 23.32 | 22.22 | 20.15 |
+| 1.75 | 52.03 | 51.31 | 47.51 |
+| 2.4 | 81.95 | 140.23 | 73.78 |
+
+Heat-bath screens 149,600 determinants per run against PT2's 76,317,696 (0.2%) and is 3 to 8 mHa behind. rl3 breaks down at 2.4 Å.
+
+**Zero-shot torsions** (6-31G frontier active spaces, exact FCI references, 5% noise, 3 seeds):
+
+![Zero-shot ethylene and formamide torsions](docs/assets/readme/zeroshot.svg)
+
+Heat-bath CI is never more than 0.29 mHa behind PT2 on either molecule, so there is no gap for a learned proposer to close. rl3 beats heat-bath by at least 0.1 mHa at 1 of 9 angles (ethylene, 75°).
 
 ## Reproduce
 
