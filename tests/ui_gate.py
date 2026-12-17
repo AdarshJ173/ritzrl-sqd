@@ -20,17 +20,15 @@ def serve(root):
 
 
 def check_page(page, url, problems):
+    """Listeners stay attached, so errors raised later by interactions are caught too."""
     errs, fails = [], []
+    problems.append(lambda: [f"{url}: console error: {e}" for e in errs] + [f"{url}: failed request: {f}" for f in fails])
     page.on("console", lambda m: m.type == "error" and errs.append(m.text))
     page.on("pageerror", lambda e: errs.append(str(e)))
     page.on("requestfailed", lambda r: fails.append(f"{r.url} {r.failure}"))
     page.on("response", lambda r: r.status >= 400 and fails.append(f"{r.url} HTTP {r.status}"))
     page.goto(url, wait_until="networkidle")
     page.wait_for_timeout(1500)
-    for e in errs:
-        problems.append(f"{url}: console error: {e}")
-    for f in fails:
-        problems.append(f"{url}: failed request: {f}")
 
 
 def main():
@@ -93,6 +91,7 @@ def main():
             pg.close()
         b.close()
     srv.shutdown()
+    problems = [y for x in problems for y in (x() if callable(x) else [x])]
     if problems:
         print("UI GATE FAILED")
         for x in problems:
