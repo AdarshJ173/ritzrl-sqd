@@ -15,3 +15,16 @@
   passes (hash, bond separation, corpus guard).
 
 ## 10:50 Track A first probe started (local, 2.05 Å seed 0, P=64, signed vs incoherent)
+
+## 11:01 Track C first pass: grow to 1.5x with PT2, prune back (pod, seed 0, dev bonds)
+- Prune = drop the 10 lightest strings and re-solve until the target size, then a PT2 swap polish.
+- 240 strings (grown to 360), bonds 1.15/1.45/1.75/2.05/2.40: PT2 growth 0.34/0.70/1.63/3.09/3.23 (mean 1.80);
+  prune 0.35/0.71/1.65/3.14/3.25; prune+swap 0.35/0.70/1.65/3.04/3.18 (mean 1.78).
+- 80 strings (grown to 120): PT2 3.60/6.94/13.43/16.70/18.68 (11.87); prune+swap 3.55/6.72/13.39/17.02/13.74 (10.88).
+  All of the gain is at 2.40 Å (-4.94), the same place swaps found it.
+- Reading: at 240 strings, a set grown well past the target and pruned lands back on PT2 growth's
+  error. Two different searches now agree on ~1.78-1.80 mHa. Not yet a proof of a floor; block
+  exchange and different starts are still untried. 2.40 Å at 80 strings is where greedy growth gets stuck.
+- Raw: results/v5/raw/attain_s0.json on the pod (/workspace/p5).
+
+## 11:01 Track A grid started on the pod (4 cores): sgn_8, sgn_16, sgnnum_64, inc_8, inc_16, incnum_16, 5 dev bonds, seed 0
