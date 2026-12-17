@@ -88,3 +88,60 @@ Mean final error (mHa) at noise 0.05, 80 strings, 5 seeds, held-out bond lengths
 
 Reading: with single-string features and a one-step energy-drop reward, GRPO
 learned a policy that is PT2 acquisition. This result stands as reported.
+
+---
+
+## Amendment 3 (written 2026-12-17 08:12 UTC, before any Test 3 code was trained)
+
+**Why the question changes.** `results/headroom.md`: at 12 orbitals and 80
+strings, even strings picked by exact FCI weight land within about 0.3 mHa of
+PT2 acquisition. Selection quality at this size cannot beat PT2 by a
+meaningful margin. What PT2 hides is its cost: it scores every outside string
+against the whole subspace (|S| x N_ext sigma rows per round). N_ext is 752 at
+12 orbitals and grows combinatorially with the active space.
+
+**Test 3 question.** Can a frozen, PT2-free proposer, trained with GRPO on the
+full 4-round return at the training bond lengths only, match exhaustive PT2's
+accuracy while screening a candidate set whose size is polynomial in the
+number of orbitals, and do better than classical heat-bath screening that
+uses the same candidates and the same cost?
+
+**Candidates (both arms).** Singles and same-spin doubles of the top-k = 8
+strings of the current subspace (by marginal weight), minus strings already in
+S. Size O(k * n_occ^2 * n_vir^2); no enumeration of all outside strings and no
+sigma vector over the full space.
+
+**Arms.**
+1. `hb`: heat-bath (HCI-style) string screening, no learning. Score of a
+   candidate x = max over parents y of sqrt(w_y) * |coupling(x, y)|, with
+   coupling the one-electron + mean-field term for singles (plus the largest
+   opposite-spin two-electron integral that the excitation can pair with) and
+   the antisymmetrised integral for same-spin doubles. Top 10 per round.
+2. `rl3`: PT2-free policy. Same candidates. Score = beta * z(log hb score) +
+   MLP(cheap per-candidate features: sample frequency, seen-by-sampler flag,
+   occupation log-likelihood, excitation rank from HF, diagonal energy gap,
+   Hamming distance to S, number of parents, parent weight, plus subspace
+   size and HF weight). Last MLP layer starts at zero (step 0 = `hb`). GRPO,
+   group 8, reward = E(S0) - E(S4) in mHa, policy acting in all 4 rounds.
+   Training bond lengths 1.0, 1.3, 1.6, 1.9, 2.2 A; noise 2% and 5%;
+   training seeds 100-103. Checkpoint = final step, chosen now.
+3. References: exhaustive `pt2`, classical `sci`, plain SQD (`more_shots`).
+
+**Cost.** Logged per run: candidates scored, integral lookups, sigma rows
+(for `pt2`: |S| x N_ext + N_ext), and selection wall-clock.
+
+**Success criterion (Test 3).** Held-out 1.15, 1.45, 1.75, 2.05, 2.4 A,
+noise 5%, seeds 0-4, 80 strings, mean over seeds:
+(a) `rl3` error lower than `hb` by at least 0.1 mHa on >= 4 of 5 bond lengths, and
+(b) `rl3` within 0.5 mHa of exhaustive `pt2` on >= 4 of 5 bond lengths.
+Both must hold. Paired sign tests reported; 5/5 gives p = 0.031, 4/5 gives
+p = 0.19, so this is an engineering bar, not a strong statistical claim.
+
+**Disclosed exposure.** 2.05 A was looked at once in the headroom check
+(`results/headroom.md`), and all held-out bond lengths were seen in Test 2.
+The held-out set is not pristine.
+
+**Secondary, reported whatever happens.** Budget sweep 80/120/160/240
+strings for `hb`, `rl3`, `pt2`, `sci`; and, if compute allows, a 16-orbital
+N2 active space (4,368 strings per spin) evaluated zero-shot, with exact FCI
+where it finishes and the reference labelled otherwise.
