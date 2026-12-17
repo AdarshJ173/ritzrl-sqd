@@ -1,6 +1,6 @@
 """Fixed-size refinement of a closed-shell string set (Architecture E).
 
-Two deterministic rules, both used as baselines before any learned policy:
+Deterministic rules, both used as baselines before any learned policy:
 
 - swap: drop the m lightest strings, add the m best outside strings by a ranking
   (PT2 or heat-bath), keep the move only if the variational energy drops.
@@ -28,9 +28,11 @@ class Ledger:
         self.dets = 0
         self.lookups = 0
         self.sec = 0.0
+        self.score_sec = 0.0
 
     def as_dict(self):
-        return dict(solves=self.solves, dets=self.dets, lookups=self.lookups, sec=round(self.sec, 3))
+        return dict(solves=self.solves, dets=self.dets, lookups=self.lookups, sec=round(self.sec, 3),
+                    score_sec=round(self.score_sec, 3))
 
 
 def solve(space, strs, prev=None, ledger=None):
@@ -89,14 +91,58 @@ def first_order(space, e, c, strs):
     return full[pool], score, w1, (len(pool) + len(strs)) ** 2
 
 
+def cen2(space, e, c, strs, pool="all", hb_k=8, delta=1e-12):
+    """Collective second-order EN score (CEN2, Yamamoto et al. 2611.12672, Eqs. S7-S10),
+    summed to strings the same way as `first_order` sums PT2.
+
+    Determinant pool P: every determinant outside strs x strs built from strs and the
+    candidate strings (all outside strings, or the heat-bath top-hb_k pool). Amplitudes
+    a0 = r/D are propagated twice through off-diagonal couplings inside P, with the
+    baseline (e, c) held fixed. Returns candidate strings, score (mHa, larger is better),
+    lookups counted as 3 * (n_pool + n_inside)^2 (three sigma builds).
+    """
+    h2e, hd = _ham(space)
+    full = all_strings(space.norb, space.nelec[0])
+    n = len(full)
+    addr = cistring.strs2addr(space.norb, space.nelec[0], strs)
+    inS = np.zeros(n, bool)
+    inS[addr] = True
+    if pool == "all":
+        cand = np.where(~inS)[0]
+    else:
+        from ritzrl.heatbath import hb_candidates
+        cs, _, _, _ = hb_candidates(space, c, strs, k=hb_k)
+        cand = cistring.strs2addr(space.norb, space.nelec[0], np.asarray(cs, dtype=np.int64))
+    sub = np.zeros(n, bool)
+    sub[addr] = True
+    sub[cand] = True
+    P = np.outer(sub, sub) & ~np.outer(inS, inS)
+    C = np.zeros((n, n))
+    C[np.ix_(addr, addr)] = c
+    sig = lambda v: direct_spin1.contract_2e(h2e, v, space.norb, space.nelec).reshape(n, n)  # noqa: E731
+    r = np.where(P, sig(C), 0.0)
+    d = hd.reshape(n, n) - (e - space.ecore)
+    d = np.where(d >= 0, 1.0, -1.0) * np.maximum(np.abs(d), delta)
+    D = -d
+    a0 = np.where(P, r / D, 0.0)
+    b1 = np.where(P, sig(a0) - hd.reshape(n, n) * a0, 0.0)
+    a1 = np.where(P, (r + b1) / D, 0.0)
+    b2 = np.where(P, sig(a1) - hd.reshape(n, n) * a1, 0.0)
+    S = np.where(P, (r + b2) ** 2 / np.abs(D), 0.0)
+    score = (S[np.ix_(cand, addr)].sum(1) + S[np.ix_(addr, cand)].sum(0) + S[cand, cand]) * 1000
+    return full[cand], score, 3 * (len(cand) + len(strs)) ** 2
+
+
 def keep_top(space, e, c, strs, iters=8, warm=True, ledger=None):
     """ASCI-style fixed-size update. Returns e, c, strs, log."""
     B = len(strs)
     log = []
     for it in range(iters):
+        t0 = time.perf_counter()
         pool, _, w1, look = first_order(space, e, c, strs)
         if ledger is not None:
             ledger.lookups += look
+            ledger.score_sec += time.perf_counter() - t0
         allw = np.concatenate([weights(c), w1])
         alls = np.concatenate([strs, pool])
         new = np.sort(alls[np.argsort(-allw)[:B]])
@@ -120,13 +166,17 @@ def swap(space, e, c, strs, rank="pt2", m=10, iters=8, warm=True, ledger=None, h
     for it in range(iters):
         w = weights(c)
         drop = strs[np.argsort(w)[:m]]
+        t0 = time.perf_counter()
         if rank == "pt2":
             pool, sc, _, look = first_order(space, e, c, strs)
+        elif rank in ("cen2", "cen2_hb"):
+            pool, sc, look = cen2(space, e, c, strs, pool="all" if rank == "cen2" else "hb8", hb_k=hb_k)
         else:
             pool, sc, _, cost = hb_candidates(space, c, strs, k=hb_k)
             look = cost["lookups"]
         if ledger is not None:
             ledger.lookups += look
+            ledger.score_sec += time.perf_counter() - t0
         add = pool[np.argsort(-sc)[:m]]
         trial = np.union1d(np.setdiff1d(strs, drop), add)
         e2, c2, s2 = solve(space, trial, prev=(strs, c) if warm else None, ledger=ledger)
