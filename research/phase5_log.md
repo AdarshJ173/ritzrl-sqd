@@ -84,3 +84,13 @@ sgn = signed (sum H c)^2 / gap, inc = incoherent sum (H c)^2 / gap, *num = numer
   equal shapes, so a cross-bond reuse would be silent. A stress test (60 loads, random bond order)
   saw 55 id reuses, all landing on the same bond. Audit: rerun the 25-run N2 PT2/heat-bath baseline
   with the fix and compare with the Phase 4 numbers (running).
+
+## 11:21 UTC Track D attribution run (0b2f261)
+- Pilot caveats (from the coordinator's review): the pilot's natorb curve did not charge the reference
+  growth to 80 strings (logged separately as ref_lookups), and it had no control for the second
+  10,000-shot draw and restart. The 1-RDM uses no FCI input; the start strings are a fresh draw from
+  the rotated circuit state (energy invariance checked), never the old bitstrings.
+- scripts/v5_natorb2.py: per selector (pt2, hb) and seed: canonical; control = identical pipeline with
+  U = identity (same fresh draw, same restart); natorb. Reference grown by the same selector. hb rows
+  also get ASCI keep_top at 240. Control and natorb ledgers include the reference growth.
+- Pod: bonds 1.15/1.45/1.75/2.05/2.40, seeds 0,1,2, both selectors, 30 jobs, 15 workers.
