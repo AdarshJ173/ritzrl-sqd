@@ -66,6 +66,8 @@ Screening cost per run: heat-bath CI and rl3 63,840 lookups; PT2 2,509,056
 
 16 orbitals (CAS(10e,16o), 80 strings, 5% noise) at 1.15 / 1.75 / 2.4 Å:
 heat-bath 23.3 / 52.0 / 82.0, PT2 20.2 / 47.5 / 73.8, rl3 22.2 / 51.3 / 140.2 mHa.
+Heat-bath and rl3 screen 149,600 determinants per run against PT2's 76,317,696
+(0.2%).
 
 Frozen transfer with no retraining (6-31G frontier windows, 5% noise): on
 ethylene torsion (CAS(12e,12o)) and the formamide C–N twist (CAS(10e,12o)),
