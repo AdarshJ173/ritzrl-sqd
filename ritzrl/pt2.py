@@ -34,6 +34,8 @@ def solve(space, strs):
     e, civec = selected_ci.kernel_fixed_space(myci, space.h1, space.h2, space.norb, space.nelec,
                                               ci_strs=(strs, strs), ecore=space.ecore)
     c = np.asarray(civec).reshape(len(strs), len(strs))
+    if space.e_fci is not None and e < space.e_fci - 1e-9:
+        raise RuntimeError(f"variational violation: E={e} < E_FCI={space.e_fci}")
     bits = ((strs[:, None] >> np.arange(space.norb)) & 1).astype(float)
     occ = 0.5 * ((c ** 2).sum(1) @ bits + (c ** 2).sum(0) @ bits)
     return float(e), c, strs, occ
