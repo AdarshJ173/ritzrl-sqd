@@ -24,6 +24,26 @@ MOLECULES = {
 }
 
 
+def _c2h4(theta_deg):
+    """Ethylene with the H2C=CH2 torsion set to theta (deg); standard bond lengths, not optimised."""
+    t = np.radians(theta_deg)
+    z, h_z, h_r = 0.6695, 0.6695 + 0.5625, 0.929
+    return (f"C 0 0 {-z}; C 0 0 {z}; H 0 {h_r} {-h_z}; H 0 {-h_r} {-h_z};"
+            f" H {-h_r*np.sin(t):.6f} {h_r*np.cos(t):.6f} {h_z}; H {h_r*np.sin(t):.6f} {-h_r*np.cos(t):.6f} {h_z}")
+
+
+def _formamide(theta_deg):
+    """Formamide HCONH2 with the NH2 group twisted about C-N by theta (deg), the peptide-bond rotation;
+    standard bond lengths and angles (z-matrix), not optimised."""
+    return (f"C\nO 1 1.212\nN 1 1.362 2 124.7\nH 1 1.098 2 122.5 3 180.0\n"
+            f"H 3 1.002 1 119.0 2 {theta_deg:.3f}\nH 3 1.002 1 121.0 2 {180.0 + theta_deg:.3f}")
+
+
+# zero-shot transfer systems: frontier-orbital active spaces (HOMO/LUMO window by orbital energy)
+MOLECULES["C2H4"] = (_c2h4, "6-31g", 12, 12)        # 924 strings per spin, 853,776 determinants
+MOLECULES["FORMAMIDE"] = (_formamide, "6-31g", 10, 12)  # 792 strings per spin, 627,264 determinants
+
+
 @dataclass
 class ActiveSpace:
     name: str
