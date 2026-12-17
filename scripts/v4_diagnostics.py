@@ -106,14 +106,16 @@ def grow(args):
                 for a_, b_ in zip(ia, ib):
                     C = np.zeros((nfull, nfull)); C[addr[a_], addr[b_]] = c[a_, b_]
                     num += direct_spin1.contract_2e(h2e, C, space.norb, space.nelec).reshape(nfull, nfull) ** 2
+            cad = cistring.strs2addr(space.norb, space.nelec[0], cand)
+            # a gap is needed only where the numerator is nonzero; each costs 2 n_el from its parent's diagonal
+            ngap = int((num[np.ix_(cad, addr)] != 0).sum() + (num[np.ix_(addr, cad)] != 0).sum() + (num[cad, cad] != 0).sum())
             if kind in ("sgn", "inc"):
                 num = num / np.maximum(hd - (e - space.ecore), 1e-6)
-            cad = cistring.strs2addr(space.norb, space.nelec[0], cand)
             sc = num[np.ix_(cad, addr)].sum(1) + num[np.ix_(addr, cad)].sum(0) + num[cad, cad]
             no = space.nelec[0]; nv = space.norb - no
             ns, nd = no * nv, comb(no, 2) * comb(nv, 2)
             # kept dets charged all connections; incremental diagonal 2*n_el per (x,t) determinant
-            lookups += look + len(flat) * (2 * ns + 2 * nd + ns * ns) + (len(cand) * (2 * n + 1) * 2 * no if kind in ("sgn", "inc") else 0)
+            lookups += look + len(flat) * (2 * ns + 2 * nd + ns * ns) + (ngap * 2 * no if kind in ("sgn", "inc") else 0)
             new = cand[np.argsort(-sc)[:PER]]
         elif method.startswith("pt2_trunc"):
             from math import comb
