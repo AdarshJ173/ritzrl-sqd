@@ -275,7 +275,7 @@ function drawTests() {
     const arms = ["ritzrl", "more_shots", "random", "heuristic"].filter(has);
     const wins = held.filter((i) => arms.slice(1).every((a) => D.err[P].ritzrl[i].mean < D.err[P][a][i].mean)).length;
     const ok = wins >= 4;
-    c.push(`<article class="panel test"><h3>Test 1: GRU generator, frozen</h3><span class="verdict ${ok ? "pass" : "fail"}">${ok ? "Passed" : "Failed"}: best on ${wins} of ${held.length}, needed 4</span>${testTable(P, arms, held)}<p>Mean error in mHa at 5% readout noise, 3 seeds, 80 strings per spin. The generator did not beat plain SQD consistently, so it is reported as failed.</p></article>`);
+    c.push(`<article class="panel test"><h3>Test 1: GRU generator, frozen</h3><span class="verdict ${ok ? "pass" : "fail"}">${ok ? "Passed" : "Failed"}: best on ${wins} of ${held.length}, needed 4</span>${testTable(P, arms, held)}<p>Mean error in mHa at 5% readout noise, 3 seeds (test 1 run), 80 strings per spin. The generator did not beat plain SQD consistently, so it is reported as failed.</p></article>`);
   }
   // Test 2
   {

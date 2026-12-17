@@ -66,10 +66,15 @@ def stats(v):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--evals", default="results/eval_*.json", help="glob, or comma-separated globs")
+    ap.add_argument("--supplement", default="", help="glob: files that only add methods missing from --evals (e.g. test 1 arms)")
     ap.add_argument("--out", default="docs/data/results.json")
     a = ap.parse_args()
     paths = sorted({f for g in a.evals.split(",") for f in glob.glob(g)})
     recs, refs = read_records(paths)
+    if a.supplement:
+        have = {x["method"] for x in recs}
+        extra, _ = read_records(sorted(glob.glob(a.supplement)))
+        recs += [x for x in extra if x["method"] not in have and x["p"] in {y["p"] for y in recs}]
     rs = sorted({x["r"] for x in recs})
     noise = sorted({x["p"] for x in recs})
     methods = [m for m in LABELS if any(x["method"] == m for x in recs)]
