@@ -54,21 +54,25 @@ def noisy_samples(space: ActiveSpace, shots: int, p_flip: float, seed: int = 0,
 def recover(strings: np.ndarray, n_el: int, occ: np.ndarray, norb: int, rng) -> np.ndarray:
     """Configuration recovery: fix strings with the wrong electron count by
     removing electrons from orbitals likely empty / adding to likely full ones,
-    guided by the current orbital occupations occ (in [0,1])."""
-    out = strings.copy()
-    pc = popcount(out)
-    for i in np.where(pc != n_el)[0]:
-        bits = np.array([(out[i] >> p) & 1 for p in range(norb)])
-        while bits.sum() > n_el:
-            cand = np.where(bits == 1)[0]
-            w = (1 - occ[cand]) + 1e-3
-            bits[rng.choice(cand, p=w / w.sum())] = 0
-        while bits.sum() < n_el:
-            cand = np.where(bits == 0)[0]
-            w = occ[cand] + 1e-3
-            bits[rng.choice(cand, p=w / w.sum())] = 1
-        out[i] = int((bits << np.arange(norb)).sum())
-    return out
+    guided by the current orbital occupations occ (in [0,1]).
+    Vectorized weighted sampling without replacement (Efraimidis-Spirakis keys)."""
+    bits = ((strings[:, None] >> np.arange(norb)) & 1).astype(np.int8)
+    excess = bits.sum(1) - n_el
+    u = rng.random(bits.shape)
+    # remove: among occupied, weight (1-occ); add: among empty, weight occ
+    w_rm = (1 - occ) + 1e-3
+    w_add = occ + 1e-3
+    key_rm = np.where(bits == 1, np.log(u) / w_rm, -np.inf)
+    key_add = np.where(bits == 0, np.log(u) / w_add, -np.inf)
+    rank_rm = np.argsort(-key_rm, axis=1)
+    rank_add = np.argsort(-key_add, axis=1)
+    cols = np.arange(norb)[None, :]
+    rm_sel = np.zeros_like(bits, dtype=bool)
+    add_sel = np.zeros_like(bits, dtype=bool)
+    np.put_along_axis(rm_sel, rank_rm, cols < np.maximum(excess, 0)[:, None], axis=1)
+    np.put_along_axis(add_sel, rank_add, cols < np.maximum(-excess, 0)[:, None], axis=1)
+    bits = np.where(rm_sel, 0, np.where(add_sel, 1, bits)).astype(np.int64)
+    return (bits << np.arange(norb)).sum(axis=1)
 
 
 def subspace_energy(space: ActiveSpace, strs) -> tuple[float, np.ndarray]:
