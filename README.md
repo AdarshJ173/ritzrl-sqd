@@ -137,3 +137,7 @@ python -m pytest -q tests/test_space_server.py tests/test_published_numbers.py
 ## Prior work this builds on
 
 GRPO on SQD subspace energy, per molecule (IBM, [arXiv 2612.18880](https://arxiv.org/abs/2612.18880)); transferable generative SQD trained by likelihood ([arXiv 2611.16080](https://arxiv.org/abs/2611.16080)); heat-bath CI (Holmes, Tubman and Umrigar, 2016); ASCI ([arXiv 1603.02686](https://arxiv.org/abs/1603.02686)); hardware samples from the SQD_Alain repository (Zenodo). This repository does not claim those ideas.
+
+## License
+
+[MIT](LICENSE). Bundled third-party files keep their own terms: Three.js and the web fonts in `docs/`, and `paper/IEEEtran.cls`.
