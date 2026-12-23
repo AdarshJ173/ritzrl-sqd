@@ -27,8 +27,24 @@ def popcount(x: np.ndarray) -> np.ndarray:
     return c
 
 
+def circuit_amplitudes(space: ActiveSpace):
+    """(t1, t2) used as circuit parameters. Converged CCSD passes through (symmetrising is a no-op). Unconverged
+    amplitudes are pair-symmetrised; diverged ones (non-finite or |t2| > 5) fall back to MP2 doubles."""
+    t1, t2 = space.t1, space.t2
+    if t2 is not None and np.all(np.isfinite(t2)) and np.all(np.isfinite(t1)) and np.abs(t2).max() <= 5:
+        return t1, 0.5 * (t2 + t2.transpose(1, 0, 3, 2))
+    no = space.nelec[0]
+    e = np.asarray(space.mo_energy)
+    ov = space.h2[:no, no:, :no, no:]  # (ia|jb)
+    gap = e[:no, None] - e[no:][None, :]
+    mp2 = (ov / (gap[:, :, None, None] + gap[None, None, :, :])).transpose(0, 2, 1, 3)
+    print(f"circuit_amplitudes: CCSD diverged at r={space.r}; using MP2 doubles", flush=True)
+    return None, mp2
+
+
 def lucj_state(space: ActiveSpace, n_reps: int = 2) -> np.ndarray:
-    op = ffsim.UCJOpSpinBalanced.from_t_amplitudes(space.t2, t1=space.t1, n_reps=n_reps)
+    t1, t2 = circuit_amplitudes(space)
+    op = ffsim.UCJOpSpinBalanced.from_t_amplitudes(t2, t1=t1, n_reps=n_reps)
     vec = ffsim.hartree_fock_state(space.norb, space.nelec)
     return ffsim.apply_unitary(vec, op, space.norb, space.nelec)
 
