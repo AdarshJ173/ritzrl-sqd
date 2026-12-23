@@ -1,0 +1,24 @@
+/usr/local/lib/python3.12/dist-packages/numpy/linalg/_linalg.py:2784: RuntimeWarning: overflow encountered in dot
+  sqnorm = x.dot(x)
+/usr/local/lib/python3.12/dist-packages/pyscf/cc/ccsd.py:188: RuntimeWarning: invalid value encountered in subtract
+  t2new[:,:,p0:p1] -= lib.einsum('ka,jbki->jiba', t1, tmp)
+/usr/local/lib/python3.12/dist-packages/pyscf/cc/ccsd.py:196: RuntimeWarning: overflow encountered in multiply
+  theta  = tau.transpose(1,0,2,3) * 2
+/usr/local/lib/python3.12/dist-packages/pyscf/cc/ccsd.py:197: RuntimeWarning: invalid value encountered in subtract
+  theta -= tau
+Traceback (most recent call last):
+  File "/workspace/ritzrl-sqd/scripts/v6_sampler.py", line 276, in <module>
+    main()
+  File "/workspace/ritzrl-sqd/scripts/v6_sampler.py", line 270, in main
+    build(a.out_dir, a.bonds)
+  File "/workspace/ritzrl-sqd/scripts/v6_sampler.py", line 89, in build
+    states = {"lucj": lucj_state(sp), "fci": np.asarray(sp.fci_vec).ravel(), "te1": te_state(sp, 1.0),
+                      ^^^^^^^^^^^^^^
+  File "/workspace/ritzrl-sqd/ritzrl/sqd.py", line 31, in lucj_state
+    op = ffsim.UCJOpSpinBalanced.from_t_amplitudes(space.t2, t1=space.t1, n_reps=n_reps)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/ffsim/variational/ucj_spin_balanced.py", line 489, in from_t_amplitudes
+    validate_t2_pair_symmetric(t2, rtol=rtol, atol=atol)
+  File "/usr/local/lib/python3.12/dist-packages/ffsim/variational/util.py", line 62, in validate_t2_pair_symmetric
+    raise ValueError(
+ValueError: t2 amplitudes were not symmetric under exchange of the occupied-virtual pairs (i, a) and (j, b), that is, t2[i, j, a, b] == t2[j, i, b, a].
