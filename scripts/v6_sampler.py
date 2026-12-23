@@ -66,9 +66,14 @@ def robust_fci(sp):
     """Phase 6 audit: one Davidson root can stall in a spin-mixed vector at stretched N2 (the Phase 5 3.20 A
     reference was 0.137 mHa too high). Solve 3 roots at conv_tol 1e-12 and keep the lowest, which must be a singlet."""
     from pyscf.fci import direct_spin1, spin_op
-    s = direct_spin1.FCI(); s.conv_tol = 1e-12; s.nroots = 3
-    e, v = s.kernel(sp.h1, sp.h2, sp.norb, sp.nelec, ecore=sp.ecore)
-    i = int(np.argmin(e)); s2 = float(spin_op.spin_square0(v[i], sp.norb, sp.nelec)[0])
+    # Phase 7 deviation (before any locked data): 3 roots can leave a spin-mixed lowest vector near a
+    # singlet/triplet/quintet crossing (raised at 2.70 A on a second machine). Escalate; same accept rule.
+    for nroots, space_, cycles in ((3, 12, 100), (6, 40, 500), (10, 60, 1000)):
+        s = direct_spin1.FCI(); s.conv_tol = 1e-12; s.nroots = nroots; s.max_space = space_; s.max_cycle = cycles
+        e, v = s.kernel(sp.h1, sp.h2, sp.norb, sp.nelec, ecore=sp.ecore)
+        i = int(np.argmin(e)); s2 = float(spin_op.spin_square0(v[i], sp.norb, sp.nelec)[0])
+        if s2 <= 1e-4:
+            break
     if s2 > 1e-4:
         raise RuntimeError(f"lowest FCI root is not a singlet: <S^2>={s2}")
     return float(min(min(e), sp.e_fci)), np.asarray(v[i]).ravel(), s2
