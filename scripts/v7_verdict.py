@@ -111,3 +111,17 @@ for label, t, name in (("singlet", sg, "classical_singlet.json"), ("unconstraine
             print(f"H7 {label} {arm:12s} @{B}: mean {mine.mean():.3f} vs {ref.mean():.3f}; diff {fmt(ci)} {v}; "
                   f"lookups {look / look_ref:.2f}x" + ("" if B < 240 else f"; per bond {np.round(mine - ref, 3).tolist()}"))
     print(f"   {label} unconverged CCSD rows:", sorted({x["r"] for x in rows if not x["converged"]}))
+
+# Phase 7 H8/H9: L1 pi gauge
+for label, fixed, default in (("unconstrained", "grid_l1.json", un), ("singlet", "grid_l1_singlet.json", sg)):
+    f = table(load(fixed))
+    d, keys = diff(f, ("lucj", NO, 240), ("lucj", PT, 240))
+    bm, b = bond_means(d, keys)
+    ci = boot(bm)
+    print(f"H8 {label} L1 gauge NO - PT2 @240: {fmt(ci)}; wins {int((bm < 0).sum())}/{len(b)} "
+          f"{'PASS' if ci[2] < 0 and (bm < 0).sum() >= 5 else 'FAIL'}; per bond {np.round(bm, 3).tolist()}")
+    keys = sorted(f[("hfsd", PT, 240)])
+    d = np.array([f[("hfsd", PT, 240)][k]["err"] - default[("hfsd", PT, 240)][k]["err"] for k in keys])
+    bm, b = bond_means(d, keys)
+    ci = boot(bm)
+    print(f"H9 {label} PT2 L1 - default @240: {fmt(ci)} {'PASS' if ci[2] < 0 else 'FAIL'}; per bond {np.round(bm, 3).tolist()}")

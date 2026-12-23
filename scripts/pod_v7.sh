@@ -29,5 +29,9 @@ for r in 1.05 1.35 1.65 2.00 2.35 2.90; do
   python scripts/v6_external.py --data-dir data/v6c --bond $r --out $O/external_$r.json --draws $D > $O/external_$r.log 2>&1 &
 done
 wait; cat $O/external_*.log
+# H8/H9: the same locked set in the L1 pi gauge
+python scripts/v7_fixgauge.py data/v6c data/v6c_l1 | tee $O/fixgauge.log
+python scripts/v6_sampler.py run --data-dir data/v6c_l1 --out $O/grid_l1.json --draws $D --workers $W --starts lucj hfsd > $O/grid_l1.log 2>&1
+RITZRL_SPIN_SHIFT=0.5 python scripts/v6_sampler.py run --data-dir data/v6c_l1 --out $O/grid_l1_singlet.json --draws $D --workers $W --starts lucj hfsd > $O/grid_l1_singlet.log 2>&1
 python scripts/v7_verdict.py $O | tee $O/verdicts.txt
 echo V7_DONE
