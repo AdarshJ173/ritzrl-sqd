@@ -30,3 +30,7 @@ Lookups and wall seconds are reported. Failures are reported as failures. The lo
 robust_fci raised on development bond 2.70 A on a new machine (lowest of 3 Davidson roots spin-mixed). It now
 escalates to 6 then 10 roots with the same accept rule. No method code changed. The original RTX 5090 pod no longer
 exists; a new RunPod RTX 5090 pod is used.
+
+Second deviation (before any locked data): at 3.20 A CCSD diverged on the new machine and the circuit builder rejected
+the amplitudes. ritzrl/sqd.py circuit_amplitudes now pair-symmetrises unconverged amplitudes and falls back to MP2
+doubles if they are non-finite or |t2| > 5. Converged cases are unchanged. Any locked bond using the fallback is named.
