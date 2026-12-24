@@ -12,7 +12,7 @@ def worker(rank, a, q_in, q_out):
     torch.set_num_threads(1)
     from ritzrl.gpu import engine as E, frame as F
     train = pickle.load(open(a.train, "rb")); dev = pickle.load(open(a.dev, "rb")) if a.dev else []
-    ham = lambda d: E.Ham(d["h1"], d["h2"], d["nel"], "cuda", d["ecore"])  # noqa: E731
+    ham = lambda d: E.Ham(d["h1"], d["h2"], d["nel"], "cuda", d["ecore"], d["x"])  # noqa: E731
     pol = F.make_policy(a.arch, a.hidden).cuda(); base = {}
     while True:
         msg = q_in.get()

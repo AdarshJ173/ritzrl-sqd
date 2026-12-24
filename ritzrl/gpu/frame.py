@@ -6,7 +6,8 @@ One step at a fixed cheap budget:
   3. rotate further by exp(kappa), kappa_pq = sum_k phi_k(inv_pq) o_k,pq - (p <-> q).
 o_k are pair quantities that change sign with either orbital (Fock and gradient elements, (pq|pp) integrals, ...), inv
 are sign-free numbers, so the output is well defined whatever signs the orbitals carry, and it applies to any number
-of orbitals. The last layer starts at zero: step 0 of training IS natural orbitals + heat-bath + ASCI.
+of orbitals. The last layer starts at zero except a small dipole bias, so training starts next to natural orbitals +
+heat-bath + ASCI.
 """
 from __future__ import annotations
 
@@ -15,7 +16,8 @@ from torch import nn
 
 from . import engine as E
 
-N_ODD, N_INV = 10, 14
+N_ODD, N_INV = 13, 17
+SEED_DIPOLE = 0.05  # small non-zero start: by symmetry the energy is flat to first order along symmetry-breaking turns
 
 
 def no_frame(H, C, idx):
@@ -38,14 +40,24 @@ def features(H, n, A):
     d = gap + 0.2
     off = 1 - torch.eye(N, dtype=E.DT, device=n.device)
     raw = [A / d, F / d, pp / d, qq / d, (J @ ent) / d, (Kx @ ent) / d, A, F, pp, qq]
-    odd = torch.stack(raw) * off
+    # Dipole matrices along their own principal axes: the only inputs that can mix orbitals of different spatial symmetry.
+    # Flipping an axis gives the mirror image, which has the same energy.
+    X = H.x - torch.diag_embed((H.x.diagonal(dim1=1, dim2=2) @ n / n.sum())[:, None].expand(3, N))
+    _, ax = torch.linalg.eigh(torch.einsum("apq,bpq->ab", X, X)); X = torch.einsum("ab,apq->bpq", ax, X)
+    odd = torch.cat([torch.stack(raw), X]) * off
     Jd = torch.einsum("ppqq->pq", h2); Kd = torch.einsum("pqpq->pq", h2)
     ex = lambda v: v[:, None].expand(N, N)  # noqa: E731
     lg = lambda v: torch.log10(v.abs() + 1e-6) / 3 + 1  # noqa: E731
     inv = torch.stack([ex(n) - 1, ex(n).T - 1, lg(ex(ent)), lg(ex(ent).T), ex(f) / 2, ex(f).T / 2, torch.log(d),
                        Jd - 0.5, Kd * 5, lg(A), lg(F * off), lg(pp * off), lg(qq * off),
-                       torch.full((N, N), float(N) / 16, dtype=E.DT, device=n.device)], -1)
+                       torch.full((N, N), float(N) / 16, dtype=E.DT, device=n.device), *[lg(x * off) for x in X]], -1)
     return odd, inv
+
+
+def _start(layer):
+    nn.init.zeros_(layer.weight); nn.init.zeros_(layer.bias)
+    with torch.no_grad():
+        layer.bias[-3:] = SEED_DIPOLE
 
 
 class FramePolicy(nn.Module):
@@ -53,7 +65,7 @@ class FramePolicy(nn.Module):
         super().__init__()
         self.net = nn.Sequential(nn.Linear(N_INV, hidden), nn.SiLU(), nn.Linear(hidden, hidden), nn.SiLU(),
                                  nn.Linear(hidden, N_ODD)).double()
-        nn.init.zeros_(self.net[-1].weight); nn.init.zeros_(self.net[-1].bias)
+        _start(self.net[-1])
         self.cap = cap
 
     def forward(self, odd, inv):
@@ -73,7 +85,7 @@ class FrameNet(nn.Module):
         self.msg = nn.ModuleList([mlp(N_INV + 2 * d, d) for _ in range(rounds)])
         self.upd = nn.ModuleList([mlp(2 * d, d) for _ in range(rounds)])
         self.out = nn.Sequential(nn.Linear(N_INV + 2 * d, hidden), nn.SiLU(), nn.Linear(hidden, hidden), nn.SiLU(), nn.Linear(hidden, N_ODD))
-        nn.init.zeros_(self.out[-1].weight); nn.init.zeros_(self.out[-1].bias)
+        _start(self.out[-1])
         self.double(); self.cap, self.d = cap, d
 
     def forward(self, odd, inv):

@@ -77,7 +77,9 @@ def one(t):
         if not mf.converged:
             return dict(dropped=f"{r['name']} x{scale}: RHF did not converge")
         cas = mcscf.CASCI(mf, norb, 2 * nel); h1, ec = cas.get_h1eff(); h2 = ao2mo.restore(1, cas.get_h2eff(), norb)
-        return dict(name=r["name"], formula=r["formula"], family=r["family"], scale=scale, norb=norb, nel=nel, h1=h1, h2=h2,
+        ca = mf.mo_coeff[:, cas.ncore:cas.ncore + norb]
+        x = np.einsum("xuv,up,vq->xpq", mol.intor_symmetric("int1e_r"), ca, ca)
+        return dict(name=r["name"], formula=r["formula"], family=r["family"], scale=scale, norb=norb, nel=nel, h1=h1, h2=h2, x=x,
                     ecore=float(ec), e_hf=float(mf.e_tot), eps=np.array(mf.mo_energy[cas.ncore:cas.ncore + norb]))
     except Exception as ex:
         return dict(dropped=f"{r['name']} x{scale}: {type(ex).__name__} {ex}")

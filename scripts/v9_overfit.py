@@ -13,7 +13,7 @@ ap.add_argument("--arch", default="net"); ap.add_argument("--norb", type=int, de
 data = pickle.load(open(a.data, "rb")); res = []
 for spec in a.names:
     nm, sc = spec.split(":"); d = [x for x in data if x["name"] == nm and x["scale"] == float(sc) and x["norb"] == a.norb][0]
-    torch.manual_seed(0); H = E.Ham(d["h1"], d["h2"], d["nel"], "cuda", d["ecore"]); t0 = time.time()
+    torch.manual_seed(0); H = E.Ham(d["h1"], d["h2"], d["nel"], "cuda", d["ecore"], d["x"]); t0 = time.time()
     e0, C, idx = F.final_energy(H, a.K); Hn, n, A, _ = F.no_frame(H, C, idx); f = F.features(Hn, n, A)
     eb = F.final_energy(Hn, a.K)[0]; best, _ = orbopt.alternate(Hn, a.K, rounds=3)
     pol = F.make_policy(a.arch, 48).cuda(); opt = torch.optim.Adam(pol.parameters(), lr=a.lr); tr = []

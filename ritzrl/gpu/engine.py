@@ -73,17 +73,18 @@ class Tables:
 class Ham:
     """Hamiltonian of one molecule in one orbital basis (h1, h2 torch tensors, h2 in chemist notation)."""
 
-    def __init__(self, h1, h2, nel, dev="cuda", ecore=0.0):
+    def __init__(self, h1, h2, nel, dev="cuda", ecore=0.0, x=None):
         self.h1 = torch.as_tensor(h1, dtype=DT, device=dev); self.h2 = torch.as_tensor(h2, dtype=DT, device=dev)
         self.T = Tables.get(self.h1.shape[0], nel, dev)
         self.ecore, self.nel, self.dev = float(ecore), nel, dev
+        self.x = None if x is None else torch.as_tensor(x, dtype=DT, device=dev)  # dipole matrices (3, p, q), optional
         self._full = None
 
     def rotated(self, U):
         h1 = U.T @ self.h1 @ U
         h2 = torch.einsum("pqrs,pi->iqrs", self.h2, U); h2 = torch.einsum("iqrs,qj->ijrs", h2, U)
         h2 = torch.einsum("ijrs,rk->ijks", h2, U); h2 = torch.einsum("ijks,sl->ijkl", h2, U)
-        return Ham(h1, h2, self.nel, self.dev, self.ecore)
+        return Ham(h1, h2, self.nel, self.dev, self.ecore, None if self.x is None else U.T @ self.x @ U)
 
     def pieces(self):
         """(Hs full string matrix, V pair matrix, J diag for hdiag)."""
