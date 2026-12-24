@@ -15,6 +15,7 @@ ap.add_argument("--extra", type=int, default=1, help="also run pt2, heat-bath, A
 pols = []
 for f in a.models:
     p = S.Stepper(a.hidden).cuda(); p.load_state_dict(torch.load(f, map_location="cuda")); p.eval(); pols.append(p)
+base = S.Stepper(a.hidden).cuda(); base.eval()  # no training: its first output is the tuned L-BFGS turn. A classical rival, and the control for learning
 rivals = json.loads(a.rivals); rows = []
 
 
@@ -29,19 +30,19 @@ for d in data:
     H0 = E.Ham(d["h1"], d["h2"], d["nel"], "cuda", d["ecore"], d["x"]); st = None if d.get("start") is None else H0.T.idx(d["start"])
     c0 = dict(solves=0, lookups=0); (H, tb) = timed(lambda: F.apply(None, H0, a.K, 1, c0, start=st)); ((e, C, idx), ts) = timed(lambda: F.final_energy(H, a.K, cost=c0))
     r = dict(mol=d["name"], formula=d["formula"], family=d["family"], scale=d["scale"], norb=d["norb"], K=a.K, quantum_start=st is not None, e_hf=d["e_hf"],
-             e=dict(no1=e), solves=dict(no1=c0["solves"]), sec=dict(no1=tb + ts), mid_sec={})
+             e=dict(no1=e), solves=dict(no1=c0["solves"]), sec=dict(no1=tb + ts), mid_sec={}, mid_e={})
 
-    def record(k, HH, used, sec):
+    def record(k, HH, used, sec, mid):
         c = dict(solves=0, lookups=0); (o, t) = timed(lambda: F.final_energy(HH, a.K, cost=c)); r["e"][k] = o[0]
-        r["solves"][k] = c0["solves"] + used + c["solves"]; r["sec"][k] = tb + ts + sec + t; r["mid_sec"][k] = sec
+        r["solves"][k] = c0["solves"] + used + c["solves"]; r["sec"][k] = tb + ts + sec + t; r["mid_sec"][k] = sec; r["mid_e"][k] = float(mid)  # mid_e: turned orbitals, strings not yet re-chosen
 
     for m in a.M:
         for name, kw in rivals:
-            c = dict(solves=0); (o, t) = timed(lambda: orbopt.optimise(H, e, C, idx, steps=m, cost=c, max_solves=m, **kw)); record(f"{name}:{m}", o[0], c["solves"], t)
-        for j, p in enumerate(pols):
+            c = dict(solves=0); (o, t) = timed(lambda: orbopt.optimise(H, e, C, idx, steps=m, cost=c, max_solves=m, **kw)); record(f"{name}:{m}", o[0], c["solves"], t, o[1])
+        for j, p in [("untrained", base)] + [(f"ritzrl{j}", p) for j, p in enumerate(pols)]:
             c = dict(solves=0)
             (o, t) = timed(lambda: S.run(p, H, e, C, idx, m, c))
-            record(f"ritzrl{j}:{m}", o.H, c["solves"], t)
+            record(f"{j}:{m}", o.H, c["solves"], t, o.e)
     if a.extra:
         for k in ("pt2", "hb"):
             (o, t) = timed(lambda: E.grow(H0, [a.K], rule=k, start=st)); r["e"][k] = o[0][a.K][0]; r["solves"][k] = o[1]["solves"]; r["sec"][k] = t
@@ -49,7 +50,7 @@ for d in data:
         for T in (2, 3):
             c = dict(solves=0, lookups=0); (HH, t) = timed(lambda: F.apply(None, H0, a.K, T, c, start=st)); (o, t2) = timed(lambda: F.final_energy(HH, a.K, cost=c))
             r["e"][f"no{T}"] = o[0]; r["solves"][f"no{T}"] = c["solves"]; r["sec"][f"no{T}"] = t + t2
-        c = dict(solves=0); (o, t) = timed(lambda: orbopt.optimise(H, e, C, idx, steps=60, cost=c, max_solves=60, **rivals[0][1])); record(f"{rivals[0][0]}:60", o[0], c["solves"], t)
+        c = dict(solves=0); (o, t) = timed(lambda: orbopt.optimise(H, e, C, idx, steps=60, cost=c, max_solves=60, **rivals[0][1])); record(f"{rivals[0][0]}:60", o[0], c["solves"], t, o[1])
     rows.append(r); json.dump(dict(args=vars(a), rows=rows), open(a.out, "w"), indent=1)
 for sc in sorted({r["scale"] for r in rows}):
     g = [r for r in rows if r["scale"] == sc]; print(f"x{sc} n={len(g)}   mHa vs no1 [solves] (middle seconds)")
