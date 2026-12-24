@@ -63,6 +63,29 @@ def l1_gauge(H, n, sweeps=3, grid=30):
     return E.Ham(h1, h2, H.nel, H.dev, H.ecore, None if H.x is None else U.T @ H.x @ U), U
 
 
+def boys(H, n, groups):
+    """Boys localisation (maximise sum_p |<p|r|p>|^2) inside each group of orbitals, by Jacobi turns. Classical."""
+    X = H.x.cpu().numpy().copy(); N = X.shape[1]; U = np.eye(N)
+    for _ in range(60):
+        big = 0.0
+        for g in groups:
+            for i in range(len(g)):
+                for j in range(i + 1, len(g)):
+                    p, q = g[i], g[j]; d = 0.5 * (X[:, p, p] - X[:, q, q]); o = X[:, p, q]
+                    a, b = float(o @ o - d @ d), float(2 * d @ o)
+                    if abs(a) + abs(b) < 1e-12:
+                        continue
+                    t = 0.25 * np.arctan2(b, -a)  # maximises the sum along this pair
+                    if abs(t) < 1e-7:
+                        continue
+                    c, s = np.cos(t), np.sin(t); G = np.eye(N); G[p, p] = G[q, q] = c; G[q, p] = s; G[p, q] = -s
+                    X = G.T @ X @ G; U = U @ G; big = max(big, abs(t))
+        if big < 1e-5:
+            break
+    U = torch.as_tensor(U, dtype=E.DT, device=H.dev)
+    return H.rotated(U), U
+
+
 def features(H, n, A):
     """(odd [N_ODD, p, q], inv [p, q, N_INV]) in the frame of H, with occupations n and orbital gradient A."""
     h2 = H.h2; N = len(n)

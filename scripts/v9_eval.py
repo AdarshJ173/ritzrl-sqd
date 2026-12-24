@@ -39,6 +39,9 @@ def frame(arm, H, K, cost):
     if k == "lb0":  # the cheapest classical route: optimise from the canonical seed directly, then regrow once
         e, C, idx = F.final_energy(H, a.K0, cost=cost); c = dict(solves=0)
         H, e, C, idx, _, _ = orbopt.optimise(H, e, C, idx, steps=60, cost=c, max_solves=int(v)); cost["solves"] += c["solves"]; return H
+    if k == "loc":  # split-localised natural orbitals, no extra solves. v = threshold: only orbitals this close to full or empty turn
+        e, C, idx = F.final_energy(H, a.K0, cost=cost); Hn, n, A, _ = F.no_frame(H, C, idx); t = float(v)
+        nn = n.cpu().numpy(); return F.boys(Hn, n, [[i for i in range(len(nn)) if nn[i] > 2 - t], [i for i in range(len(nn)) if nn[i] < t]])[0]
     if k == "grad":
         e, C, idx = F.final_energy(H, a.K0, cost=cost); Hn, n, A, _ = F.no_frame(H, C, idx)
         d = orbopt.hess_diag(Hn, torch.diag(n)); kap = torch.clamp(-float(v) * A / d, -0.3, 0.3)
