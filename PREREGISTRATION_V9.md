@@ -18,7 +18,13 @@ All three seeds are evaluated and none is dropped. The final weights are used, n
 A seed is rerun, with the same number, only if the process crashes; none did. Seed 0 was trained at commit f1f28b4, seeds 1 and 2 at 3b3ef31 or later;
 the commits between changed only comparison code and memory use, not the training step.
 
-SHA_TABLE
+| seed | file | sha256 |
+|---|---|---|
+| 0 | results/v10/s2/model.pt | 2519a2e18905bc8a4a4bbb036a953f77948b849c6864b2075240b0fa79a5b6f4 |
+| 1 | results/v10/s2_seed1/model.pt | e032d7ca773f7bf6b00aee587ebd78ac5e2b31e58610ba7fd10bb73b6e3e829a |
+| 2 | results/v10/s2_seed2/model.pt | 95d1da8da8c4b7f525e9f205021302be40b5e863d0190a1894a26d5fe9a4e4f2 |
+
+Development means of the three seeds, mHa: m = 3 published -1.235, -1.219, -1.214, stretched -2.362, -2.302, -2.320; m = 6 published -1.447, -1.434, -1.441, stretched -2.739, -2.732, -2.694.
 
 ## Locked set
 `research/phase9_split.md`, 32 molecules (17 with first-row atoms only, 15 with Al, Si, P, S or Cl, a family absent from training), each at the published
