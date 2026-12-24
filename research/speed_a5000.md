@@ -30,3 +30,9 @@ Three separate passes built the same density matrices: once for the occupations,
 The energy is linear in the integrals, so the density matrices of the new state give both the loss and its exact gradient. `ritzrl/gpu/stepper.py` now computes them once.
 `tests/check_step_reuse.py` compares the two versions on 6 training molecules, 5 steps each: energies and losses agree to 3e-11 mHa, parameter gradients are identical, 82.9 against 59.2 ms per step (1.40 times faster, measured while a CPU job was running).
 The locked Phase 9 numbers were produced by the earlier version, at the commits named in the registration.
+
+## Side result: the N2 references in 16 orbitals, on the GPU
+The PySCF recheck of these three references (19 million determinants each) was cut off twice by a pod stopping: on the 5090 pod at 07:05 UTC, and here, where it had no geometry done after 15 minutes on 9 vCPU.
+`scripts/audit_n2_16_gpu.py` is a separate block Davidson solver, single precision first and double precision to finish. It repeats two 12-orbital cases that PySCF had already rechecked (1.15 and 3.00 A) to 5e-8 mHa.
+In 16 orbitals the stored reference minus this solver is 0.000000 mHa at 1.15 A, 0.000000 at 1.75 A and 0.000748 at 2.40 A, in 45, 99 and 75 seconds. All three lowest states are singlets (<S^2> below 1e-8).
+Its first run failed for lack of GPU memory because the vector storage was regrown at every step; the storage is now fixed. Raw file: `results/audit/references_n2_16_gpu.json`.

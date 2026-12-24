@@ -1,0 +1,123 @@
+[
+ {
+  "mol": "N2",
+  "r": 1.15,
+  "sector": "even spin",
+  "e": -109.07393870181437,
+  "higher": [
+   -108.73507203068928,
+   -108.71930263343826
+  ],
+  "residual": 6.718870494782214e-06,
+  "iterations": 20,
+  "solves": 46,
+  "gap_above_window": 0.05325964250371107,
+  "s2": 2.1204793429630566e-11,
+  "reference_minus_this_mha": -1.5347723092418164e-08,
+  "seconds": 3.2
+ },
+ {
+  "mol": "N2",
+  "r": 3.0,
+  "sector": "even spin",
+  "e": -108.78113211487145,
+  "higher": [
+   -108.78037454579241,
+   -108.68182500306186
+  ],
+  "residual": 9.43325443438063e-06,
+  "iterations": 52,
+  "solves": 121,
+  "gap_above_window": 5.995204332975845e-15,
+  "s2": 8.152623620004816e-10,
+  "reference_minus_this_mha": -4.6711079448868986e-08,
+  "seconds": 2.0
+ },
+ {
+  "mol": "N2_16",
+  "r": 1.15,
+  "sector": "even spin",
+  "e": -109.1705170074124,
+  "higher": [
+   -108.84072554646585,
+   -108.8407253114841
+  ],
+  "residual": 6.174740967930063e-06,
+  "iterations": 33,
+  "solves": 81,
+  "gap_above_window": 0.180602772842112,
+  "s2": 8.762930599599781e-12,
+  "reference_minus_this_mha": 1.5631940186722204e-09,
+  "seconds": 44.5
+ },
+ {
+  "mol": "N2_16",
+  "r": 1.75,
+  "sector": "even spin",
+  "e": -108.9229339341309,
+  "higher": [
+   -108.84845274823266,
+   -108.7752048814736
+  ],
+  "residual": 8.528318431194892e-06,
+  "iterations": 90,
+  "solves": 255,
+  "gap_above_window": 0.4259727328682217,
+  "s2": 2.463901313185413e-11,
+  "reference_minus_this_mha": 1.2377654456940945e-08,
+  "seconds": 98.7
+ },
+ {
+  "mol": "N2_16",
+  "r": 2.4,
+  "sector": "even spin",
+  "e": -108.85560809994016,
+  "higher": [
+   -108.84709708693302,
+   -108.75783040428905
+  ],
+  "residual": 9.688435169665317e-06,
+  "iterations": 55,
+  "solves": 145,
+  "gap_above_window": 0.6259772517889985,
+  "s2": 7.014644681107188e-10,
+  "reference_minus_this_mha": 0.0007482151715976215,
+  "seconds": 74.7
+ },
+ {
+  "mol": "N2_16",
+  "r": 1.15,
+  "sector": "odd spin",
+  "e": -108.9166426928285,
+  "higher": [],
+  "residual": 6.157590645310899e-06,
+  "iterations": 92,
+  "solves": 94,
+  "gap_above_window": 0.18060277284191173,
+  "seconds": 56.4
+ },
+ {
+  "mol": "N2_16",
+  "r": 1.75,
+  "sector": "odd spin",
+  "e": -108.89167832424206,
+  "higher": [],
+  "residual": 8.35432102357775e-06,
+  "iterations": 55,
+  "solves": 57,
+  "gap_above_window": 0.42597273286822745,
+  "seconds": 38.4
+ },
+ {
+  "mol": "N2_16",
+  "r": 2.4,
+  "sector": "odd spin",
+  "e": -108.85289231264692,
+  "higher": [],
+  "residual": 7.726895863868029e-06,
+  "iterations": 98,
+  "solves": 100,
+  "gap_above_window": 0.6259772517889994,
+  "seconds": 74.5
+ }
+]
