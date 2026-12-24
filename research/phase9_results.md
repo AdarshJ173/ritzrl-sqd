@@ -30,9 +30,12 @@ Bars: mean at most -0.10, at least 70% wins, 95% interval below zero.
 | published shape, 6 solves (not a registered test) | -0.129 | -0.214 to -0.067 | -0.070 | +0.103 | 28/32 | safe03:6 | -0.102, 27/32 | pass |
 | stretched, 3 solves (not a registered test) | -0.386 | -0.541 to -0.245 | -0.322 | +0.376 | 30/32 | safe03:3 | -0.264, 27/32 | pass |
 | stretched, 6 solves (not a registered test) | -0.211 | -0.304 to -0.117 | -0.180 | +0.478 | 27/32 | safe01w:6 | -0.127, 25/32 | pass |
+| S7, 20 orbitals, 3 solves | -0.562 | -0.741 to -0.388 | -0.365 | +1.553 | 59/64 | safe01:3 | -0.343, 56/64 | pass |
+| S7, 20 orbitals, 6 solves | -0.184 | -0.355 to -0.014 | -0.189 | +1.580 | 49/64 | safe01w:6 | -0.017, 43/64 | pass |
 
 - S3 passed: each seed alone beats the best rival at 3 and 6 solves.
 - S4 passed: at 6 solves the model is below natural orbitals repeated 3 times on 98% of cases (mean -1.48 mHa), with fewer solves (44.8 against 52.1 in all).
+- S7 passed, narrowly at 6 solves: the interval ends at -0.014 and against the best rival of each case the mean is -0.017, a tie. The model does carry over to a size it never trained on, but its lead is mostly in the first few solves.
 - S6: the added solves take the same time as the rival's, 0.15 s against 0.14 s at 3 solves and 0.29 s against 0.28 s at 6. Six shards shared one GPU, so only the comparison means anything.
 
 ## Read this beside the headline
@@ -42,7 +45,7 @@ Bars: mean at most -0.10, at least 70% wins, 95% interval below zero.
   best classical optimiser adds 1.28 mHa in 6 solves. The model adds 1.45, so what learning itself contributes is the last 0.17 mHa.
 - **The lead shrinks as solves are added:** 0.37 mHa at 1 solve, 0.31 at 2, 0.30 at 3, 0.17 at 6. L-BFGS allowed up to 60 extra solves (55.8 solves in all on average, against 44.8) ends
   0.03 mHa below the model at 6. The model saves solves; it does not find a better final answer than a long optimisation.
-- **The systems are small:** up to 10 electrons in 16 orbitals, 80 strings per spin, cc-pVDZ.
+- **The systems are small:** up to 10 electrons in 16 orbitals (20 in S7), 80 strings per spin, cc-pVDZ.
 - PS-SCI (arXiv:2612.38221, 23 December 2026) is a newer classical way to choose the strings and was not among the rivals.
 
 ## Where the gain comes from (ablation, no bar), mHa below "natural orbitals once"
@@ -83,3 +86,4 @@ The energies came from `scripts/v10_test.py` with the arguments stored in each f
 | results/v10/locked_test.3.json | 916b86b67ccee0d7542a70073d176eb54196580e0b6cee676110a1d97498eb33 |
 | results/v10/locked_test.4.json | ee83c8c417cb0d4bc7de33451b39c6cf0116250b7ac1b702834d8c626cf054b4 |
 | results/v10/locked_test.5.json | 557ab75005e20f3913ace4b5a045913ba41647762d4dd49cb912edb6b787b68f |
+| results/v10/locked_20.0.json | 68e42de86fd0241328b7ff311e0ebeff6b1a47b3f696355639aca087567a11e2 |

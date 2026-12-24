@@ -80,12 +80,14 @@ Energy of the model minus the rival, in mHa (negative favours the model):
 |---|---|---|---|---|---|
 | 3 | -0.298 [-0.391, -0.213] | -0.216 | +0.376 | 60/64 | -0.209, 57/64 |
 | 6 | -0.171 [-0.238, -0.109] | -0.089 | +0.478 | 56/64 | -0.115, 52/64 |
-%BIGROW%
+| 3, in 20 orbitals | -0.562 [-0.741, -0.388] | -0.365 | +1.553 | 59/64 | -0.343, 56/64 |
+| 6, in 20 orbitals | -0.184 [-0.355, -0.014] | -0.189 | +1.580 | 49/64 | -0.017, 43/64 |
+
 What to keep in mind:
 
 - **Most of the gain over PT2 is not learned.** At 6 solves the model is 6.52 mHa below PT2 growth. Natural orbitals with heat-bath and ASCI give 5.06 of that, further classical optimisation 1.28, and learning the last 0.17.
 - **It saves solves, not seconds per solve.** Each solve takes as long as the rival's. L-BFGS allowed up to 60 extra solves ends 0.03 mHa below the model at 6.
-- **It loses some cases,** the worst being stretched FOOF.
+- **It loses some cases,** the worst in 16 orbitals being stretched FOOF. In 20 orbitals, a size check, the result at 6 solves passes only just and is a tie against the best rival of each case.
 - Started from simulated quantum samples it passes the same bars (0.289 and 0.166 mHa). That is a simulation, not hardware.
 
 Files: [research/phase9_results.md](research/phase9_results.md) (every test, deviations, checksums), [results/v10/](results/v10/) (raw energies), `scripts/v10_test.py`, `scripts/v10_verdict.py`.

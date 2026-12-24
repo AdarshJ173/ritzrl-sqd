@@ -2,3 +2,4 @@
 06:40 outer script stopped before any energy was computed: the quantum-start build was holding up the GPU. Same commands started by hand, primary first
 primary energies done Thu Dec 24 06:44:00 UTC 2026
 primary finished Thu Dec 24 06:45:45 UTC 2026
+finished Thu Dec 24 06:57:59 UTC 2026

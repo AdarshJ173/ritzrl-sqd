@@ -60,7 +60,9 @@
     <p class="finding">With 3 extra solves the model ended 0.298 mHa below the best rival on average (95% interval 0.213 to 0.391) and won 60 of 64 cases. With 6 it ended 0.171 mHa below (0.109 to 0.238) and won 56 of 64.</p>
     <table class="ledger num"><caption>Model minus rival, mHa; negative favours the model</caption><thead><tr><th>Extra solves</th><th>mean</th><th>median</th><th>worst case</th><th>wins</th><th>against the best rival of each case</th></tr></thead><tbody>
 <tr><td>3</td><td>-0.298</td><td>-0.216</td><td>+0.376</td><td>60/64</td><td>-0.209, 57/64</td></tr>
-<tr><td>6</td><td>-0.171</td><td>-0.089</td><td>+0.478</td><td>56/64</td><td>-0.115, 52/64</td></tr>%BIGHTML%
+<tr><td>6</td><td>-0.171</td><td>-0.089</td><td>+0.478</td><td>56/64</td><td>-0.115, 52/64</td></tr>
+<tr><td>3, in 20 orbitals</td><td>-0.562</td><td>-0.365</td><td>+1.553</td><td>59/64</td><td>-0.343, 56/64</td></tr>
+<tr><td>6, in 20 orbitals</td><td>-0.184</td><td>-0.189</td><td>+1.580</td><td>49/64</td><td>-0.017, 43/64</td></tr>
     </tbody></table>
     <p class="muted">Most of the gain over PT2 is not learned: of the 6.52 mHa between PT2 growth and the model at 6 solves, natural orbitals with heat-bath and ASCI give 5.06, further classical optimisation 1.28 and learning 0.17. The lead shrinks as solves are added, and L-BFGS allowed up to 60 extra solves ends 0.03 mHa below the model. Full record, deviations and checksums: <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/research/phase9_results.md">phase9_results.md</a>.</p>
   </section>

@@ -1,0 +1,26 @@
+P1 m=3       PASS  mean -0.298 [-0.391, -0.213] wins 60/64 vs safe03:3 | best rival per case -0.209, wins 57 | vs safeguarded -0.219 | 0.15s vs 0.14s
+P2 m=6       PASS  mean -0.171 [-0.238, -0.109] wins 56/64 vs safe01w:6 | best rival per case -0.115, wins 52 | vs safeguarded -0.120 | 0.29s vs 0.28s
+S1 m=1       PASS  mean -0.367 [-0.484, -0.259] wins 58/64 vs lbfgs01:1 | best rival per case -0.235, wins 57 | vs safeguarded -0.239 | 0.06s vs 0.05s
+S1 m=2       PASS  mean -0.306 [-0.397, -0.223] wins 60/64 vs safe03:2 | best rival per case -0.192, wins 56 | vs safeguarded -0.219 | 0.11s vs 0.10s
+S2 A m=3     PASS  mean -0.310 [-0.426, -0.204] wins 34/36 vs safe03:3 | best rival per case -0.194, wins 33 | vs safeguarded -0.207 | 0.15s vs 0.14s
+S2 A m=6     PASS  mean -0.192 [-0.276, -0.110] wins 32/36 vs safe01w:6 | best rival per case -0.123, wins 29 | vs safeguarded -0.128 | 0.29s vs 0.28s
+S2 B m=3     PASS  mean -0.283 [-0.440, -0.154] wins 26/28 vs safe03:3 | best rival per case -0.229, wins 24 | vs safeguarded -0.234 | 0.15s vs 0.14s
+S2 B m=6     PASS  mean -0.145 [-0.259, -0.055] wins 24/28 vs safe01w:6 | best rival per case -0.103, wins 23 | vs safeguarded -0.110 | 0.28s vs 0.27s
+by_scale 1.0 m=3 PASS  mean -0.211 [-0.276, -0.153] wins 30/32 vs safe03:3 | best rival per case -0.154, wins 30 | vs safeguarded -0.166 | 0.14s vs 0.13s
+by_scale 1.0 m=6 PASS  mean -0.129 [-0.214, -0.067] wins 28/32 vs safe03:6 | best rival per case -0.102, wins 27 | vs safeguarded -0.107 | 0.27s vs 0.25s
+by_scale 1.4 m=3 PASS  mean -0.386 [-0.541, -0.245] wins 30/32 vs safe03:3 | best rival per case -0.264, wins 27 | vs safeguarded -0.272 | 0.16s vs 0.15s
+by_scale 1.4 m=6 PASS  mean -0.211 [-0.304, -0.117] wins 27/32 vs safe01w:6 | best rival per case -0.127, wins 25 | vs safeguarded -0.133 | 0.30s vs 0.30s
+S3 0 m=3     PASS  mean -0.297 [-0.387, -0.212] wins 61/64 vs safe03:3 | best rival per case -0.207, wins 56 | vs safeguarded -0.217 | 0.15s vs 0.14s
+S3 0 m=6     PASS  mean -0.182 [-0.255, -0.113] wins 54/64 vs safe01w:6 | best rival per case -0.125, wins 52 | vs safeguarded -0.131 | 0.28s vs 0.28s
+S3 1 m=3     PASS  mean -0.313 [-0.412, -0.224] wins 60/64 vs safe03:3 | best rival per case -0.223, wins 57 | vs safeguarded -0.233 | 0.15s vs 0.14s
+S3 1 m=6     PASS  mean -0.193 [-0.262, -0.130] wins 57/64 vs safe01w:6 | best rival per case -0.136, wins 54 | vs safeguarded -0.141 | 0.29s vs 0.28s
+S3 2 m=3     PASS  mean -0.285 [-0.378, -0.198] wins 60/64 vs safe03:3 | best rival per case -0.196, wins 56 | vs safeguarded -0.206 | 0.15s vs 0.14s
+S3 2 m=6     PASS  mean -0.139 [-0.206, -0.075] wins 50/64 vs safe01w:6 | best rival per case -0.082, wins 48 | vs safeguarded -0.088 | 0.29s vs 0.28s
+S3 True S4 {'share_below_no3': 0.984375, 'mean': -1.4815293921659478, 'passed': True}
+S5 m=3       PASS  mean -0.289 [-0.380, -0.208] wins 60/64 vs safe03:3 | best rival per case -0.190, wins 56 | vs safeguarded -0.198 | 0.16s vs 0.15s
+S5 m=6       PASS  mean -0.166 [-0.242, -0.097] wins 54/64 vs safe01w:6 | best rival per case -0.091, wins 49 | vs safeguarded -0.095 | 0.29s vs 0.29s
+S7 m=3       PASS  mean -0.562 [-0.741, -0.388] wins 59/64 vs safe01:3 | best rival per case -0.343, wins 56 | vs safeguarded -0.386 | 0.22s vs 0.21s
+S7 m=6       PASS  mean -0.184 [-0.355, -0.014] wins 49/64 vs safe01w:6 | best rival per case -0.017, wins 43 | vs safeguarded -0.058 | 0.43s vs 0.42s
+P1/P2 wins by rival {'lbfgs01:3': 60, 'lbfgs01s:3': 62, 'lbfgs03:3': 61, 'lbfgs2:3': 64, 'safe01:3': 63, 'safe03:3': 60, 'safe01w:3': 59} {'lbfgs01:6': 58, 'lbfgs01s:6': 56, 'lbfgs03:6': 55, 'lbfgs2:6': 63, 'safe01:6': 56, 'safe03:6': 54, 'safe01w:6': 56}
+context {'no1': 0.0, 'pt2': 5.062492351095127, 'hb': 8.482596211456862, 'hb+asci': 5.088295695401701, 'no2': -0.0012873885238962046, 'no3': 0.026643078864019287, 'lbfgs01:60': -1.4817048705455527}
+ablation {1: {'turn_only': -0.6727218768856069, 'turn_and_rechoose': -0.8052781338008241}, 2: {'turn_only': -0.922025383445324, 'turn_and_rechoose': -1.099953690527622}, 3: {'turn_only': -1.0108096834337, 'turn_and_rechoose': -1.2695873023469417}, 6: {'turn_only': -1.0807249021895782, 'turn_and_rechoose': -1.4548863133019285}}
