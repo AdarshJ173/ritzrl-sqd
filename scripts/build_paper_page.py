@@ -38,7 +38,8 @@ out = "docs/paper"
 os.makedirs(out, exist_ok=True)
 shutil.copy("paper/main.pdf", f"{out}/ritzrl-sqd-ieee.pdf")
 figs = []
-for name, cap in [("phase5_n2", "Test 5: error per new N₂ bond, natural orbitals against PT2 growth and the no-rotation control"),
+for name, cap in [("phase9", "Test 6: a frozen, energy-trained model against seven classical optimisers on 64 unseen cases"),
+                  ("phase5_n2", "Test 5: error per new N₂ bond, natural orbitals against PT2 growth and the no-rotation control"),
                   ("phase5_cost", "Test 5: error against screening work on the new N₂ bonds, all stages charged"),
                   ("pareto", "Tests 1 to 3: error against screening work on held-out N₂"),
                   ("perbond80", "Tests 1 to 3: error per held-out N₂ bond at 80 strings")]:
@@ -84,7 +85,7 @@ page = f"""<!doctype html>
 <main class="paper">
   <article>
     <h1>{html.escape(title)}</h1>
-    <p class="muted">A. Adarsh Jagannath, Prashlesh Pratap Singh, Rushikesh Amol Mule · December 2026 · <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION.md">Pre-registration</a> (Tests 1 to 3), <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V4.md">V4</a>, <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V5.md">V5</a></p>
+    <p class="muted">A. Adarsh Jagannath, Prashlesh Pratap Singh, Rushikesh Amol Mule · December 2026 · <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION.md">Pre-registration</a> (Tests 1 to 3), <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V4.md">V4</a>, <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V5.md">V5</a>, <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V9.md">V9</a></p>
     <div class="pactions">
       <a class="pill" href="ritzrl-sqd-ieee.pdf" download>Download PDF</a>
       <button class="pill" id="copy-bib" type="button">Copy BibTeX</button>

@@ -53,6 +53,17 @@
     <div class="grid two" id="zs-grid"></div>
   </section>
 
+  <section class="tests" id="orbital-model">
+    <h2>Test 6: a frozen model that turns the orbitals</h2>
+    <p class="muted">One network with 25,234 parameters, trained only on energy on 39 public W4-11 molecules and then frozen, proposes how to turn the orbitals before the strings are chosen. It ran once on 32 molecules it had never seen, at two shapes each: 64 cases, up to 10 electrons in 16 orbitals, 80 strings, cc-pVDZ. 14 of the molecules contain Al, Si, P, S or Cl, which never appear in training. Every rival is a classical optimiser with the same number of solves, tuned on training molecules.</p>
+    <figure class="panel"><figcaption><span>Energy against extra solves, and every case</span><span class="hint">64 locked cases, mean of three training seeds</span></figcaption><img src="phase9.png" alt="Left: the frozen model's mean energy lies below the band of seven classical optimisers at 1, 2, 3 and 6 extra solves and approaches L-BFGS with up to 60. Right: model minus best rival for each case, sorted; most are below zero." style="width:100%;height:auto"></figure>
+    <p class="finding">With 3 extra solves the model ended 0.298 mHa below the best rival on average (95% interval 0.213 to 0.391) and won 60 of 64 cases. With 6 it ended 0.171 mHa below (0.109 to 0.238) and won 56 of 64.</p>
+    <table class="ledger num"><caption>Model minus rival, mHa; negative favours the model</caption><thead><tr><th>Extra solves</th><th>mean</th><th>median</th><th>worst case</th><th>wins</th><th>against the best rival of each case</th></tr></thead><tbody>
+<tr><td>3</td><td>-0.298</td><td>-0.216</td><td>+0.376</td><td>60/64</td><td>-0.209, 57/64</td></tr>
+<tr><td>6</td><td>-0.171</td><td>-0.089</td><td>+0.478</td><td>56/64</td><td>-0.115, 52/64</td></tr>%BIGHTML%
+    </tbody></table>
+    <p class="muted">Most of the gain over PT2 is not learned: of the 6.52 mHa between PT2 growth and the model at 6 solves, natural orbitals with heat-bath and ASCI give 5.06, further classical optimisation 1.28 and learning 0.17. The lead shrinks as solves are added, and L-BFGS allowed up to 60 extra solves ends 0.03 mHa below the model. Full record, deviations and checksums: <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/research/phase9_results.md">phase9_results.md</a>.</p>
+  </section>
 <!--P45-->
   <section class="tests" id="natural-orbitals">
     <h2>Test 5: natural orbitals built from the samples</h2>
@@ -119,7 +130,7 @@
 
   <section class="tests">
     <h2>Pre-registered tests</h2>
-    <p class="muted">Each criterion was committed before the data it judges existed: Tests 1 to 3 in <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION.md">PREREGISTRATION.md</a>, Tests 4 and 5 in the files linked beside them.</p>
+    <p class="muted">Each criterion was committed before the data it judges existed: Tests 1 to 3 in <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION.md">PREREGISTRATION.md</a>, Tests 4 to 6 in the files linked beside them.</p>
     <table class="ledger">
       <thead><tr><th>Test</th><th>Question</th><th>Result</th></tr></thead>
       <tbody>
@@ -128,6 +139,7 @@
         <tr><td>3</td><td>Does a PT2-free learned proposer beat heat-bath CI and come within 0.5 mHa of PT2?</td><td><span class="verdict fail">Failed</span></td></tr>
         <tr><td>4</td><td>On real IBM hardware samples, does a fixed-size refinement rule beat PT2 growth? (<a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V4.md">PREREGISTRATION_V4.md</a>)</td><td><span class="verdict fail">Failed at 160 and 240 strings</span> passes at 80 only</td></tr>
         <tr><td>5</td><td>Do natural orbitals built from the samples beat PT2 growth on new N₂ bonds at equal string count? (<a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V5.md">PREREGISTRATION_V5.md</a>)</td><td><span class="verdict pass">Passed</span> 6/6, 6/6, 5/6 bonds; wall-clock and quantum-start targets <span class="verdict fail">failed</span></td></tr>
+        <tr><td>6</td><td>Does one frozen, energy-trained model turn the orbitals of unseen molecules better than seven tuned classical optimisers at equal solves? (<a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V9.md">PREREGISTRATION_V9.md</a>)</td><td><span class="verdict pass">Passed</span> 60/64 cases at 3 extra solves, 56/64 at 6; gains of 0.30 and 0.17 mHa on average</td></tr>
       </tbody>
     </table>
   </section>

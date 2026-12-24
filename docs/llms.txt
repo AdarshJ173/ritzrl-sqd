@@ -15,7 +15,8 @@ By AdarshJ173. A pre-registered empirical study: every number comes from scripts
 - [Source code](https://github.com/AdarshJ173/ritzrl-sqd)
 - [Benchmark dataset](https://huggingface.co/datasets/AAJ007/ritzrl-sqd-benchmarks)
 - [Frozen selector and rl3 weights](https://huggingface.co/AAJ007/ritzrl-sqd-selector)
-- [Pre-registration, Tests 1-3](https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION.md), [Test 4](https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V4.md), [Test 5](https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V5.md)
+- [Pre-registration, Tests 1-3](https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION.md), [Test 4](https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V4.md), [Test 5](https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V5.md), [Test 6](https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V9.md)
+- [Test 6 results: one frozen, energy-trained orbital model on 32 unseen molecules](https://github.com/AdarshJ173/ritzrl-sqd/blob/main/research/phase9_results.md)
 
 ## Prior work this builds on (not our contributions)
 - SERL, GRPO on SQD subspace energy (arXiv:2612.18880)

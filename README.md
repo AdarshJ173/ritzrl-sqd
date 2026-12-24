@@ -2,9 +2,11 @@
 
 **[GitHub](https://github.com/AdarshJ173/ritzrl-sqd)** · **[Live explorer](https://adarshj173.github.io/ritzrl-sqd/)** · **[Paper](https://adarshj173.github.io/ritzrl-sqd/paper/)** · **[Model](https://huggingface.co/AAJ007/ritzrl-sqd-selector)** · **[Benchmark data](https://huggingface.co/datasets/AAJ007/ritzrl-sqd-benchmarks)** · **[Space](https://huggingface.co/spaces/AAJ007/ritzrl-sqd)**
 
-Which electron configurations should sample-based quantum diagonalization (SQD) keep? This repository holds five pre-registered tests of that choice, each checked against exact full configuration interaction (FCI) in the same active space. It is the code and data behind the paper *When Do Quantum Samples Help Selected Configuration Interaction? A Pre-Registered Benchmark of Learned, Perturbative and Natural-Orbital SQD* ([PDF](https://adarshj173.github.io/ritzrl-sqd/paper/ritzrl-sqd-ieee.pdf), sources in [paper/](paper/)).
+Which electron configurations should sample-based quantum diagonalization (SQD) keep? This repository holds six pre-registered tests of that choice. Tests 1 to 5 are checked against exact full configuration interaction (FCI) in the same active space; Test 6 compares methods with each other. It is the code and data behind the paper *When Do Quantum Samples Help Selected Configuration Interaction? A Pre-Registered Benchmark of Learned, Perturbative and Natural-Orbital SQD* ([PDF](https://adarshj173.github.io/ritzrl-sqd/paper/ritzrl-sqd-ieee.pdf), sources in [paper/](paper/)).
 
-In short: three learned selectors failed; heat-bath CI already captures the screening saving. On real IBM hardware samples, refinement rules beat PT2 growth only at 80 strings. Natural orbitals built from the samples beat PT2 growth on six new N₂ bonds (1.169 against 1.502 mHa at 240 strings, with 22% of its lookups), but they missed the wall-clock target, and the quantum samples beat an equal-size classical start on only 2 of 6 bonds.
+**Newest result (Test 6):** one small model, trained only on energy and then frozen, turned the orbitals of 32 molecules it had never seen better than seven tuned classical optimisers given the same number of solves. The gain is small: 0.30 mHa on average with 3 extra solves (60 of 64 cases) and 0.17 with 6 (56 of 64), medians 0.22 and 0.09. [Details and limits](#test-6-a-frozen-model-that-turns-the-orbitals).
+
+In short, before that: three learned selectors failed; heat-bath CI already captures the screening saving. On real IBM hardware samples, refinement rules beat PT2 growth only at 80 strings. Natural orbitals built from the samples beat PT2 growth on six new N₂ bonds (1.169 against 1.502 mHa at 240 strings, with 22% of its lookups), but they missed the wall-clock target, and the quantum samples beat an equal-size classical start on only 2 of 6 bonds.
 
 Errors are against FCI in the same active space, not experiment; "chemical accuracy" (1.6 mHa) is used only in that sense.
 
@@ -17,7 +19,7 @@ Errors are against FCI in the same active space, not experiment; "chemical accur
 
 ## Pre-registered tests
 
-Tests 1 to 3 are in [PREREGISTRATION.md](PREREGISTRATION.md), Test 4 in [PREREGISTRATION_V4.md](PREREGISTRATION_V4.md) and Test 5 in [PREREGISTRATION_V5.md](PREREGISTRATION_V5.md), each committed before the data it judges existed.
+Tests 1 to 3 are in [PREREGISTRATION.md](PREREGISTRATION.md), Test 4 in [PREREGISTRATION_V4.md](PREREGISTRATION_V4.md), Test 5 in [PREREGISTRATION_V5.md](PREREGISTRATION_V5.md) and Test 6 in [PREREGISTRATION_V9.md](PREREGISTRATION_V9.md), each committed before the data it judges existed.
 
 | Test | Claim tested | Result |
 |---|---|---|
@@ -26,6 +28,7 @@ Tests 1 to 3 are in [PREREGISTRATION.md](PREREGISTRATION.md), Test 4 in [PREREGI
 | 3 (Amendment 3) | A PT2-free learned proposer beats equal-cost heat-bath CI by ≥0.1 mHa and stays within 0.5 mHa of PT2, on ≥4/5 held-out bonds | **Failed**: beats heat-bath on 2/5 bonds, within 0.5 mHa of PT2 on 1/5; 5-bond mean 14.93 vs 13.87 mHa; 4.6 mHa worse at 2.4 Å, past the training range |
 | 4 | On real IBM ibm_fez samples (N₂, C₂H₄, CO₂), a fixed-size refinement rule beats PT2 growth by ≥0.1 mHa on ≥4/5 seeds | **Failed at 160 and 240 strings**; passes at 80 strings only |
 | 5 | Natural orbitals built from the samples beat PT2 growth on new N₂ bonds at equal string count | **Passed** on 6/6, 6/6 and 5/6 bonds at 80, 160 and 240 strings; the wall-clock and quantum-start targets **failed** |
+| 6 | One frozen, energy-trained model that turns the orbitals beats the best of seven tuned classical optimisers by ≥0.1 mHa on average and on ≥70% of 64 unseen cases, at 3 and at 6 extra solves | **Passed**: 0.298 mHa and 60/64 at 3 solves, 0.171 mHa and 56/64 at 6 |
 
 A headroom check ([results/headroom.md](results/headroom.md)) found that at 12 orbitals and 80 strings even an exact-FCI oracle lands within 0.3 mHa of PT2, so the open question is cost: how close a learned proposer gets to PT2 without screening the whole determinant space.
 
@@ -66,6 +69,26 @@ Heat-bath screens 149,600 determinants per run against PT2's 76,317,696 (0.2%) a
 ![Zero-shot ethylene and formamide torsions](docs/assets/readme/zeroshot.svg)
 
 Heat-bath CI is never more than 0.29 mHa behind PT2 on either molecule, so there is no gap for a learned proposer to close. rl3 beats heat-bath by at least 0.1 mHa at 1 of 9 angles (ethylene, 75°).
+
+## Test 6: a frozen model that turns the orbitals
+
+At fixed orbitals a learner has almost nothing to win, because the best strings are nearly the PT2 strings. Turning the orbitals keeps the exact energy but changes what a small set of strings can reach. A network with 25,234 parameters proposes the turn, is trained only on the energy after each step, and is then frozen. Training used 39 molecules from the public [W4-11 set](https://github.com/grimme-lab/GMTKN55) (CC-BY-4.0) with 12 and 14 orbitals. The locked set is 32 other molecules at two shapes each, with up to 10 electrons in 16 orbitals, 80 strings, cc-pVDZ; 14 of them contain Al, Si, P, S or Cl, which never appear in training. Three training seeds, averaged. Run once.
+
+Energy of the model minus the rival, in mHa (negative favours the model):
+
+| Extra solves | Against the best rival, mean [95% interval] | Median | Worst case | Wins | Against the best rival of each case |
+|---|---|---|---|---|---|
+| 3 | -0.298 [-0.391, -0.213] | -0.216 | +0.376 | 60/64 | -0.209, 57/64 |
+| 6 | -0.171 [-0.238, -0.109] | -0.089 | +0.478 | 56/64 | -0.115, 52/64 |
+%BIGROW%
+What to keep in mind:
+
+- **Most of the gain over PT2 is not learned.** At 6 solves the model is 6.52 mHa below PT2 growth. Natural orbitals with heat-bath and ASCI give 5.06 of that, further classical optimisation 1.28, and learning the last 0.17.
+- **It saves solves, not seconds per solve.** Each solve takes as long as the rival's. L-BFGS allowed up to 60 extra solves ends 0.03 mHa below the model at 6.
+- **It loses some cases,** the worst being stretched FOOF.
+- Started from simulated quantum samples it passes the same bars (0.289 and 0.166 mHa). That is a simulation, not hardware.
+
+Files: [research/phase9_results.md](research/phase9_results.md) (every test, deviations, checksums), [results/v10/](results/v10/) (raw energies), `scripts/v10_test.py`, `scripts/v10_verdict.py`.
 
 ## Test 5: natural orbitals built from the samples
 

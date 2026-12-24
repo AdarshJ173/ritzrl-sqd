@@ -40,6 +40,7 @@ separate string-ranking head is planned, with an ablation (frame only, strings o
   rule, and beats published SQD on N2, coronene and iron-sulfur clusters. Same subspace shape as here, much larger systems, fixed orbitals, nothing learned.
   It is the strongest published string-selection reference and has not been run in this project. It works on the strings and this model on the orbitals, so the two could be combined.
 - 2611.05941 samples a quantum state in several rotated orbital frames, natural orbitals of the state or of its residual. Frames are built per state; no model is trained across molecules.
+- CASNet (Van Workum et al., ChemRxiv 2023, lwj87; known here only from the reference list of 2605.04174, not read) learns complete-active-space orbitals with a message-passing network. To be read before any novelty claim.
 - Not found so far: one frozen model, trained on energy across molecules, that supplies the orbital frame for selected CI
   or SQD on unseen molecules. That is a search result, not proof that none exists.
 
