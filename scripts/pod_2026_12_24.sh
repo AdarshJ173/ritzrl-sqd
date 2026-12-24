@@ -25,7 +25,7 @@ PY
 
 mark setup
 pip install -q pyscf ffsim qiskit-addon-sqd==0.15.0 huggingface_hub matplotlib pytest > $LOG/pip.log 2>&1 || { mark PIP_FAILED; exit 1; }
-python -c "import pyscf, ffsim, numpy, scipy, qiskit_addon_sqd; print(pyscf.__version__, ffsim.__version__, numpy.__version__, scipy.__version__)" > $LOG/versions.txt 2>&1 || { mark IMPORT_FAILED; exit 1; }
+python -W ignore -c "import pyscf, ffsim, qiskit_addon_sqd; from importlib.metadata import version as v; print({p: v(p) for p in ('pyscf', 'ffsim', 'numpy', 'scipy', 'qiskit-addon-sqd')})" > $LOG/versions.txt 2>&1 || { mark IMPORT_FAILED; exit 1; }
 
 mark smoke
 S=/tmp/smoke; rm -rf /tmp/smoke; mkdir -p $S
