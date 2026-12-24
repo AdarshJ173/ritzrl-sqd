@@ -14,13 +14,15 @@ def hess_diag(H, g1):
     return d.abs() + 0.2
 
 
-def optimise(H, e, C, idx, steps=40, mem=8, tol=2e-6, cost=None, max_kappa=0.3):
+def optimise(H, e, C, idx, steps=40, mem=8, tol=2e-6, cost=None, max_kappa=0.3, max_solves=None):
     """L-BFGS over orbital rotations at fixed strings, vector re-solved each step. Returns (H, e, C, idx, U, trace)."""
     n = H.h1.shape[0]; U = torch.eye(n, dtype=E.DT, device=H.dev); iu = torch.triu_indices(n, n, 1, device=H.dev)
     S, Yv, trace = [], [], [e]
     g = E.orb_grad(H, C, idx)[iu[0], iu[1]]
     g1, _, _ = E.rdms(H, C, idx); d = hess_diag(H, g1)[iu[0], iu[1]]
     for _ in range(steps):
+        if max_solves is not None and cost["solves"] >= max_solves:
+            break
         q = g.clone(); al = []
         for s, y in zip(reversed(S), reversed(Yv)):
             a = (s @ q) / (s @ y); al.append(a); q = q - a * y
@@ -33,6 +35,8 @@ def optimise(H, e, C, idx, steps=40, mem=8, tol=2e-6, cost=None, max_kappa=0.3):
         m = float(step.abs().max()); step = step * min(1.0, max_kappa / m)
         t, ok = 1.0, False
         for _ in range(6):
+            if max_solves is not None and cost["solves"] >= max_solves:
+                break
             k = torch.zeros(n, n, dtype=E.DT, device=H.dev); k[iu[0], iu[1]] = t * step; k = k - k.T
             R = torch.linalg.matrix_exp(k); H2 = H.rotated(R); e2, C2, _ = E.solve(H2, idx, (idx, C))
             if cost is not None:
