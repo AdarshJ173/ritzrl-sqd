@@ -19,7 +19,10 @@ def judge(rows, m, seeds=None):
     bs = [np.concatenate([by[j] for j in rng.integers(len(by), size=len(by))]).mean() for _ in range(10000)]; lo, hi = np.percentile(bs, [2.5, 97.5])
     w = int((d < -1e-6).sum())
     return dict(m=m, cases=len(d), molecules=len(mols), best_rival=best, mean_vs_best=float(d.mean()), ci=[float(lo), float(hi)], wins=w, share=w / len(d), median=float(np.median(d)), worst=float(d.max()),
-                vs_untrained=float(np.mean([(np.mean([r["e"][k] for k in mod]) - r["e"][f"untrained:{m}"]) * 1000 for r in rows])), arm_means_vs_no1=means,
+                wins_by_rival={k: int(sum(np.mean([r["e"][j] for j in mod]) < r["e"][k] - 1e-9 for r in rows)) for k in riv},  # every rival arm on its own
+                wins_vs_best_per_case=int(sum(np.mean([r["e"][j] for j in mod]) < min(r["e"][k] for k in riv) - 1e-9 for r in rows)),  # an oracle that picks the best rival for each case
+                mean_vs_best_per_case=float(np.mean([(np.mean([r["e"][j] for j in mod]) - min(r["e"][k] for k in riv)) * 1000 for r in rows])),
+                vs_safe=float(np.mean([(np.mean([r["e"][k] for k in mod]) - min(r["e"][k] for k in riv if k.startswith("safe"))) * 1000 for r in rows])), arm_means_vs_no1=means,
                 sec_model=float(np.mean([[r["mid_sec"][k] for k in mod] for r in rows])), sec_rival=float(np.mean([r["mid_sec"][best] for r in rows])),
                 solves_model=float(np.mean([[r["solves"][k] for k in mod] for r in rows])), solves_rival=float(np.mean([r["solves"][best] for r in rows])),
                 passed=bool(d.mean() <= -0.10 and w / len(d) >= 0.70 and hi < 0))
@@ -38,9 +41,9 @@ out["S6_seconds"] = {m: dict(model=judge(T, m)["sec_model"], rival=judge(T, m)["
 out["ablation"] = {m: dict(turn_only=float(np.mean([(np.mean([v for k, v in r["mid_e"].items() if k.startswith("ritzrl") and k.endswith(f":{m}")]) - r["e"]["no1"]) * 1000 for r in T])),
                            turn_and_rechoose=float(np.mean([(mm(r, m) - r["e"]["no1"]) * 1000 for r in T]))) for m in (1, 2, 3, 6)}
 json.dump(out, open(a.out, "w"), indent=1)
-show = lambda n, v: print(f"{n:12s} {'PASS' if v['passed'] else 'FAIL'}  mean {v['mean_vs_best']:+.3f} [{v['ci'][0]:+.3f}, {v['ci'][1]:+.3f}] wins {v['wins']}/{v['cases']} vs {v['best_rival']} | vs untrained {v['vs_untrained']:+.3f} | {v['sec_model']:.2f}s vs {v['sec_rival']:.2f}s")  # noqa: E731
+show = lambda n, v: print(f"{n:12s} {'PASS' if v['passed'] else 'FAIL'}  mean {v['mean_vs_best']:+.3f} [{v['ci'][0]:+.3f}, {v['ci'][1]:+.3f}] wins {v['wins']}/{v['cases']} vs {v['best_rival']} | best rival per case {v['mean_vs_best_per_case']:+.3f}, wins {v['wins_vs_best_per_case']} | vs safeguarded {v['vs_safe']:+.3f} | {v['sec_model']:.2f}s vs {v['sec_rival']:.2f}s")  # noqa: E731
 show("P1 m=3", out["P1"]); show("P2 m=6", out["P2"]); [show(f"S1 m={m}", v) for m, v in out["S1"].items()]
 for k in ("S2", "by_scale", "S3"):
     [show(f"{k} {f} m={m}", v) for f, g in out[k].items() for m, v in g.items()]
 print("S3", out["S3_passed"], "S4", out["S4"]); [show(f"{k} m={m}", v) for k in ("S5", "S7") if isinstance(out[k], dict) for m, v in out[k].items()]
-print("context", out["context_vs_no1"]); print("ablation", out["ablation"])
+print("P1/P2 wins by rival", out["P1"]["wins_by_rival"], out["P2"]["wins_by_rival"]); print("context", out["context_vs_no1"]); print("ablation", out["ablation"])

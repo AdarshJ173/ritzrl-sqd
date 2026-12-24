@@ -11,12 +11,12 @@ from ritzrl.gpu import engine as E, frame as F, orbopt, stepper as S
 ap = argparse.ArgumentParser(); ap.add_argument("--data", required=True); ap.add_argument("--models", nargs="+", required=True); ap.add_argument("--out", required=True)
 ap.add_argument("--M", type=int, nargs="+", default=[1, 2, 3, 6]); ap.add_argument("--K", type=int, default=80); ap.add_argument("--hidden", type=int, default=64)
 ap.add_argument("--rivals", default="[[\"lbfgs\", {}]]", help="JSON list of [name, settings for orbopt.optimise]")
+ap.add_argument("--safe", default="[[\"safe01\", {\"floor\": 0.01}]]", help="JSON list of [name, settings for the safeguarded classical arm]"); ap.add_argument("--uphill", default="reset")
 ap.add_argument("--extra", type=int, default=1, help="also run pt2, heat-bath, ASCI, iterated natural orbitals and long optimisation"); a = ap.parse_args()
 pols = []
 for f in a.models:
     p = S.Stepper(a.hidden).cuda(); p.load_state_dict(torch.load(f, map_location="cuda")); p.eval(); pols.append(p)
-base = S.Stepper(a.hidden).cuda(); base.eval()  # no training: its first output is the tuned L-BFGS turn. A classical rival, and the control for learning
-rivals = json.loads(a.rivals); rows = []
+rivals = json.loads(a.rivals); safe = json.loads(a.safe); rows = []
 
 
 def timed(f):
@@ -39,9 +39,10 @@ for d in data:
     for m in a.M:
         for name, kw in rivals:
             c = dict(solves=0); (o, t) = timed(lambda: orbopt.optimise(H, e, C, idx, steps=m, cost=c, max_solves=m, **kw)); record(f"{name}:{m}", o[0], c["solves"], t, o[1])
-        for j, p in [("untrained", base)] + [(f"ritzrl{j}", p) for j, p in enumerate(pols)]:
+        # safe*: pol=None, the safeguarded classical optimiser (tuned L-BFGS turn in a trust radius, no line search, so no solve is wasted)
+        for j, p, kw in [(n, None, k) for n, k in safe] + [(f"ritzrl{j}", p, dict(uphill=a.uphill)) for j, p in enumerate(pols)]:
             c = dict(solves=0)
-            (o, t) = timed(lambda: S.run(p, H, e, C, idx, m, c))
+            (o, t) = timed(lambda: S.run(p, H, e, C, idx, m, c, **kw))
             record(f"{j}:{m}", o.H, c["solves"], t, o.e)
     if a.extra:
         for k in ("pt2", "hb"):
