@@ -77,3 +77,43 @@ At 240 strings and hydrides there is nothing left to win, so 80 strings is the b
 ### 05:33 UTC, first training try (scripts/v9_train.py, hand-picked molecules, results/v9/run1)
 Stopped at step 30 of a planned 5 minutes: gains over natural orbitals 0.02 to 0.11 mHa, 3 s per step. Too slow to judge.
 Cause found later: a tiny eigenproblem was being solved on the GPU, which costs milliseconds each time.
+
+## Development results (10 molecules never trained on, two shapes each; early numbers, not claims)
+CAS(up to 10e, 16o), 80 strings, mean energy in mHa relative to "natural orbitals once" (NO with the pair angle fixed + heat-bath + ASCI).
+Lower is better. Every optimiser arm gets the same number of extra solves m. Raw files: `results/v10/`.
+
+### 06:08 UTC, first stepper `s1` against tuned rivals (first 10 of 20 cases; commit 749241f)
+| arm | published m=3 | published m=6 | stretched m=3 | stretched m=6 |
+|---|---|---|---|---|
+| L-BFGS, floor 0.2 (untuned) | -0.62 | -0.94 | -1.26 | -1.69 |
+| L-BFGS, floor 0.03 | -0.87 | -1.26 | -1.55 | -2.02 |
+| L-BFGS, floor 0.01 (tuned) | -0.95 | -1.14 | -1.69 | -2.26 |
+| Newton + BFGS | -0.77 | -1.14 | -1.03 | -1.74 |
+| RitzRL s1 | -1.11 | -1.40 | -2.11 | -2.55 |
+
+Against the untuned rival, s1 led by 0.5 to 0.85 mHa. Tuning the rival on training molecules took about half of that lead away.
+
+### 06:10 UTC, second stepper `s2`: the tuned L-BFGS turn is its input and its starting point
+Before training it matches the tuned rival; everything after that is learned.
+| seconds of training | published m=3 | published m=6 | stretched m=3 | stretched m=6 | wins at m=3 |
+|---|---|---|---|---|---|
+| tuned L-BFGS | -0.82 | -1.09 | -1.51 | -2.25 | |
+| 0 | -0.86 | -1.24 | -1.53 | -1.92 | 9/20 |
+| 90 | -1.09 | -1.32 | -2.10 | -2.37 | 19/20 |
+| 180 | -1.18 | -1.40 | -2.23 | -2.68 | 20/20 |
+
+### Rival tuning, training molecules only (97 states, `results/v10/tune_*.json`)
+| rival | m=3 | m=6 |
+|---|---|---|
+| L-BFGS floor 0.01 | -0.425 | -0.594 |
+| L-BFGS floor 0.03 | -0.415 | -0.580 |
+| L-BFGS floor 0.003 | -0.382 | -0.544 |
+| Newton + BFGS floor 0.01 | -0.380 | -0.504 |
+| L-BFGS floor 0.06 | -0.356 | -0.565 |
+| L-BFGS floor 0.2 | -0.338 | -0.475 |
+| Newton floor 0.003 | -0.254 | -0.343 |
+
+### Tried and dropped
+- Localised (Boys) natural orbitals: 2 to 8 mHa worse.
+- Dipole inputs to close the N2 gap: failed (prediction P1 in `first_principles.md`). The cause was a free angle inside degenerate pairs.
+- One-shot frame model `run6`: stopped improving at -0.41 (published) and -0.78 (stretched).

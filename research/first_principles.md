@@ -70,3 +70,8 @@ P4. Molecules with third-row atoms, never seen in training, gain less than first
 Holmes, Tubman, Umrigar, heat-bath CI (arXiv:1606.07453 not yet opened in full, cited here for the method name only).
 Tubman et al., ASCI (arXiv:1603.02686). Reinholdt et al., limits of QSCI (arXiv:2501.07231). PrOSCI (arXiv:2612.29406).
 Sections 1 to 5 are derived here from the definitions rather than quoted.
+
+## What happened to the predictions
+- P1 failed. Dipoles moved the N2 fit from 1.59 to 1.33 of 2.67 mHa, so they did not close the gap. The real cause was that natural orbitals leave the angle
+  inside a degenerate pair (the two pi orbitals of a linear molecule) undefined; fixing it by an L1 rule, for every arm, removed the problem.
+- P2 holds on development data for stretched bonds (gains about twice as large). P3 and P4 are decided by the locked test in `PREREGISTRATION_V9.md`.
