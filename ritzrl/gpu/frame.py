@@ -166,8 +166,8 @@ def rotate_diff(h1, h2, U):
     return h1, h2
 
 
-def final_energy(H, K, rule="hb", cost=None):
-    out, c = E.grow(H, [K], rule=rule, asci=True)
+def final_energy(H, K, rule="hb", cost=None, start=None):
+    out, c = E.grow(H, [K], rule=rule, asci=True, start=start)
     if cost is not None:
         for k in c:
             cost[k] = cost.get(k, 0) + c[k]
@@ -185,10 +185,10 @@ def reward_loss(H_no, kappa, K):
 
 
 @torch.no_grad()
-def apply(policy, H, K0, steps, cost=None):
+def apply(policy, H, K0, steps, cost=None, start=None):
     """Frozen use: `steps` rounds of seed solve + rotation. policy None = plain iterated natural orbitals."""
-    for _ in range(steps):
-        e, C, idx = final_energy(H, K0, cost=cost)
+    for t in range(steps):
+        e, C, idx = final_energy(H, K0, cost=cost, start=start if t == 0 else None)
         with torch.enable_grad():
             Hn, n, A, _ = no_frame(H, C, idx)
         if policy is not None:
