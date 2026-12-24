@@ -1,11 +1,11 @@
 """Apply PREREGISTRATION_V9.md to the locked result files. Written and committed before the locked molecules were built.
 
 python scripts/v10_verdict.py --test results/v10/locked_test.json --qstart results/v10/locked_qstart.json --big results/v10/locked_20.json --out results/v10/verdict.json"""
-import argparse, json, os
+import argparse, glob, json
 import numpy as np
 
 ap = argparse.ArgumentParser(); ap.add_argument("--test", required=True); ap.add_argument("--qstart"); ap.add_argument("--big"); ap.add_argument("--out", required=True); a = ap.parse_args()
-load = lambda f: json.load(open(f))["rows"] if f and os.path.exists(f) else []  # noqa: E731
+load = lambda f: sum((json.load(open(x))["rows"] for x in sorted(glob.glob(f))), []) if f else []  # noqa: E731
 CONTEXT = {"no1", "pt2", "hb", "hb+asci", "no2", "no3"}
 
 

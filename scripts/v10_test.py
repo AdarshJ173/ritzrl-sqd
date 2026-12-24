@@ -12,7 +12,7 @@ ap = argparse.ArgumentParser(); ap.add_argument("--data", required=True); ap.add
 ap.add_argument("--M", type=int, nargs="+", default=[1, 2, 3, 6]); ap.add_argument("--K", type=int, default=80); ap.add_argument("--hidden", type=int, default=64)
 ap.add_argument("--rivals", default="[[\"lbfgs\", {}]]", help="JSON list of [name, settings for orbopt.optimise]")
 ap.add_argument("--safe", default="[[\"safe01\", {\"floor\": 0.01}]]", help="JSON list of [name, settings for the safeguarded classical arm]"); ap.add_argument("--uphill", default="reset")
-ap.add_argument("--extra", type=int, default=1, help="also run pt2, heat-bath, ASCI, iterated natural orbitals and long optimisation"); a = ap.parse_args()
+ap.add_argument("--extra", type=int, default=1, help="also run pt2, heat-bath, ASCI, iterated natural orbitals and long optimisation"); ap.add_argument("--shard", default="0/1", help="i/n: only every n-th case, starting at i"); a = ap.parse_args()
 pols = []
 for f in a.models:
     p = S.Stepper(a.hidden).cuda(); p.load_state_dict(torch.load(f, map_location="cuda")); p.eval(); pols.append(p)
@@ -23,8 +23,8 @@ def timed(f):
     torch.cuda.synchronize(); t = time.time(); o = f(); torch.cuda.synchronize(); return o, time.time() - t
 
 
-data = pickle.load(open(a.data, "rb"))
-for w in (0, 0):  # warm-up, so that table building and compilation are in nobody's time
+data = pickle.load(open(a.data, "rb")); _i, _n = map(int, a.shard.split("/")); data = data[_i::_n]
+for w in (0, 0)[: 2 if a.extra else 0]:  # warm-up, so that table building and compilation are in nobody's time
     d = data[w]; H = F.apply(None, E.Ham(d["h1"], d["h2"], d["nel"], "cuda", d["ecore"], d["x"]), 80, 1); e, C, i = F.final_energy(H, a.K); S.run(pols[0], H, e, C, i, 2)
 for d in data:
     H0 = E.Ham(d["h1"], d["h2"], d["nel"], "cuda", d["ecore"], d["x"]); st = None if d.get("start") is None else H0.T.idx(d["start"])
