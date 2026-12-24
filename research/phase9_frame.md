@@ -3,7 +3,7 @@
 Status: development. Early numbers, not final.
 
 ## The locked test list (the only one that counts)
-`data/w411/molecules.json`, entries with `"part": "test"`, produced by the rule at the top of `scripts/v9_data.py` before
+Full list with checksums: `research/phase9_split.md`. It is `data/w411/molecules.json`, entries with `"part": "test"`, produced by the rule at the top of `scripts/v9_data.py` before
 any training on these molecules: alf allene b2h6 becl2 bf3 bhf2 c2 ccl2 cl2o clcn clf cs dioxirane f2co foof formic glyoxal
 hcn hnc hnnn hocl hof methanol n2h4 nccn nh2cl propyne s2o s3 sio so2 so3 (32 molecules, 14 formulas with third-row atoms).
 This replaces an earlier hand-picked list (H2O, HCN, C2H2, H2CO, BF) that was only ever a comment in `ritzrl/gpu/mols.py`.
