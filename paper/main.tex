@@ -207,16 +207,16 @@ The model has 25{,}234 parameters. It reads pair quantities of the current solut
 \subsection{Results}
 \begin{figure}[!t]\centering\includegraphics[width=\columnwidth]{fig/phase9}
 \caption{Test 6, 64 locked cases. Left: mean energy below the natural-orbital start against extra solves; the band spans the seven classical optimisers. Right: model minus best rival for every case, sorted.}\label{fig:p9}\end{figure}
-\begin{table}[!t]\centering\caption{Test 6. Energy of the frozen model (mean of three seeds) minus the rival, mHa. ``Best rival'' has the lowest mean on these same cases; ``per case'' takes the best of the seven for each case.}\label{tab:p9}
-\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{table}[!t]\centering\caption{Test 6. Energy of the frozen model (mean of three seeds) minus the rival, mHa. ``Best rival'' has the lowest mean on these same cases; ``per case'' takes the best of the seven for each case; ``new elements'' are the 14 molecules with Al, Si, P, S or Cl; the last two rows start from simulated quantum samples.}\label{tab:p9}
+\scriptsize\setlength{\tabcolsep}{2pt}
 \begin{tabular}{@{}lcccc@{}}\toprule
  & mean [95\% interval] & median & wins & per case\\\midrule
 3 solves & $-0.298$ [$-0.391$, $-0.213$] & $-0.216$ & 60/64 & $-0.209$, 57/64\\
 6 solves & $-0.171$ [$-0.238$, $-0.109$] & $-0.089$ & 56/64 & $-0.115$, 52/64\\
 3, new elements & $-0.283$ [$-0.440$, $-0.154$] & $-0.199$ & 26/28 & $-0.229$, 24/28\\
 6, new elements & $-0.145$ [$-0.259$, $-0.055$] & $-0.089$ & 24/28 & $-0.103$, 23/28\\
-3, sim.\ quantum start & $-0.289$ [$-0.380$, $-0.208$] & $-0.205$ & 60/64 & $-0.190$, 56/64\\
-6, sim.\ quantum start & $-0.166$ [$-0.242$, $-0.097$] & $-0.079$ & 54/64 & $-0.091$, 49/64\\\bottomrule
+3, sim.\ q.\ start & $-0.289$ [$-0.380$, $-0.208$] & $-0.205$ & 60/64 & $-0.190$, 56/64\\
+6, sim.\ q.\ start & $-0.166$ [$-0.242$, $-0.097$] & $-0.079$ & 54/64 & $-0.091$, 49/64\\\bottomrule
 \end{tabular}\end{table}
 Both primary tests passed (Table~\ref{tab:p9}, Fig.~\ref{fig:p9}), and each seed passed alone. %BIG%
 
