@@ -4,7 +4,7 @@
 
 Which electron configurations should sample-based quantum diagonalization (SQD) keep? This repository holds six pre-registered tests of that choice. Tests 1 to 5 are checked against exact full configuration interaction (FCI) in the same active space; Test 6 compares methods with each other. It is the code and data behind the paper *When Do Quantum Samples Help Selected Configuration Interaction? A Pre-Registered Benchmark of Learned, Perturbative and Natural-Orbital SQD* ([PDF](https://adarshj173.github.io/ritzrl-sqd/paper/ritzrl-sqd-ieee.pdf), sources in [paper/](paper/)).
 
-**Newest result (Test 6):** one small model, trained only on energy and then frozen, turned the orbitals of 32 molecules it had never seen better than seven tuned classical optimisers given the same number of solves. The gain is small: 0.30 mHa on average with 3 extra solves (60 of 64 cases) and 0.17 with 6 (56 of 64), medians 0.22 and 0.09. [Details and limits](#test-6-a-frozen-model-that-turns-the-orbitals).
+**Newest result (Test 6):** one small model, trained only on energy and then frozen, turned the orbitals of 32 molecules it had never seen better than seven tuned classical optimisers given the same number of solves. The gain is small: 0.30 mHa on average with 3 extra solves (60 of 64 cases) and 0.17 with 6 (56 of 64), medians 0.22 and 0.09, with worst losses of 0.38 and 0.48. Of the 6.52 mHa gained over PT2 growth with 6 solves, natural orbitals with heat-bath and ASCI give 5.06, further classical optimisation 1.28 and learning 0.17. In 20 orbitals the result at 6 solves is a narrow pass and a tie against the best rival of each case. No quantum hardware was used. [Details and limits](#test-6-a-frozen-model-that-turns-the-orbitals).
 
 In short, before that: three learned selectors failed; heat-bath CI already captures the screening saving. On real IBM hardware samples, refinement rules beat PT2 growth only at 80 strings. Natural orbitals built from the samples beat PT2 growth on six new N₂ bonds (1.169 against 1.502 mHa at 240 strings, with 22% of its lookups), but they missed the wall-clock target, and the quantum samples beat an equal-size classical start on only 2 of 6 bonds.
 
@@ -88,7 +88,8 @@ What to keep in mind:
 - **Most of the gain over PT2 is not learned.** At 6 solves the model is 6.52 mHa below PT2 growth. Natural orbitals with heat-bath and ASCI give 5.06 of that, further classical optimisation 1.28, and learning the last 0.17.
 - **It saves solves, not seconds per solve.** Each solve takes as long as the rival's. L-BFGS allowed up to 60 extra solves ends 0.03 mHa below the model at 6.
 - **It loses some cases,** the worst in 16 orbitals being stretched FOOF. In 20 orbitals, a size check, the result at 6 solves is a narrow pass and a tie against the best rival of each case.
-- Started from simulated quantum samples it passes the same bars (0.289 and 0.166 mHa). That is a simulation, not hardware.
+- Started from simulated quantum samples it passes the same bars (0.289 and 0.166 mHa). That is a simulation: no quantum hardware was used in this test.
+- **Two notes on the record.** The outer run script was stopped by hand and the same commands restarted before any locked energy existed; no case ran twice. The registration text miscounts the two families of molecules as 17 and 15; the committed list has 18 and 14.
 
 Files: [research/phase9_results.md](research/phase9_results.md) (every test, deviations, checksums), [results/v10/](results/v10/) (raw energies), `scripts/v10_test.py`, `scripts/v10_verdict.py`.
 
@@ -105,7 +106,7 @@ Mean error over 6 N₂ bonds × 5 draws (mHa), with lookups and wall seconds at 
 | PT2 growth | 11.273 | 4.005 | 1.502 | 12,545,280 | 31.6 |
 | Heat-bath growth | 13.944 | 4.838 | 2.458 | 319,200 | 16.4 |
 | Control (no rotation) + heat-bath + ASCI | 10.193 | 3.675 | 1.504 | 2.37M | 23.1 |
-| Natural orbitals + PT2 | 9.332 | 2.933 | 1.182 | 15,054,336 | 35.2 |
+| Natural orbitals + PT2 | 9.332 | 2.933 | 1.181 | 15,054,336 | 35.2 |
 | Natural orbitals + heat-bath + ASCI | 8.156 | 2.654 | 1.169 | 2.81M | 24.4 |
 
 The natural-orbital method used 22% of PT2's lookups and 0.77 of its wall time; mean paired gain at 240 strings +0.333 mHa (95% interval +0.198 to +0.457). On HF and CO at 240 strings it reached 0.103 against PT2's 0.221 mHa. The no-rotation control matched the unrotated result for every selector, so the gain belongs to the basis.
