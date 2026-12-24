@@ -33,8 +33,7 @@ MOLS.update({
     "F2": (lambda r: f"F 0 0 0; F 0 0 {r}", 14),
     "CN-": (lambda r: f"C 0 0 0; N 0 0 {r}", 10, -1),
 })
-# Molecules set aside for the locked test. They have no entry here on purpose, so development code cannot build them:
-# H2O, HCN, C2H2, H2CO, BF.
+# Hand-picked molecules for engine checks and headroom only. The locked test list lives in data/w411/molecules.json.
 
 
 def build(name, r, norb, basis="cc-pvdz"):

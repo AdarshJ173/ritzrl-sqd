@@ -1,6 +1,18 @@
 # Phase 9: can one small frozen model win on unseen molecules?
 
-Status: development. Early numbers, not final. The locked test molecules (H2O, HCN, C2H2, H2CO, BF) are left out of the builder.
+Status: development. Early numbers, not final.
+
+## The locked test list (the only one that counts)
+`data/w411/molecules.json`, entries with `"part": "test"`, produced by the rule at the top of `scripts/v9_data.py` before
+any training on these molecules: alf allene b2h6 becl2 bf3 bhf2 c2 ccl2 cl2o clcn clf cs dioxirane f2co foof formic glyoxal
+hcn hnc hnnn hocl hof methanol n2h4 nccn nh2cl propyne s2o s3 sio so2 so3 (32 molecules, 14 formulas with third-row atoms).
+This replaces an earlier hand-picked list (H2O, HCN, C2H2, H2CO, BF) that was only ever a comment in `ritzrl/gpu/mols.py`.
+Why it changed: the geometries now come from a public set, and the split follows a rule instead of our choice. H2O moved to
+training because earlier phases had already used it. No energy of any molecule on either list had been computed in Phase 9
+when the list changed. H2CO is now development; C2H2 and BF are training.
+
+What is real here: the geometries are published ones (W4-11, CC-BY-4.0). Hamiltonians are computed by us from them in a
+truncated active space. Every selection start is classical; no quantum samples or hardware data are used in Phase 9 so far.
 
 ## The question, unchanged from PREREGISTRATION.md
 One small model, trained with an energy reward, reused frozen on systems it never saw, picking better configurations at
@@ -31,3 +43,37 @@ separate string-ranking head is planned, with an ablation (frame only, strings o
 heat-bath, PT2, ASCI, natural orbitals + heat-bath + ASCI (the Phase 5 method), iterated natural orbitals at the same
 number of solves, a tuned gradient step on the orbitals at the same number of solves, and full per-molecule orbital
 optimisation (known classical work; the expensive target, not something the model is expected to beat).
+
+## Log
+Raw files: public dataset AAJ007/ritzrl-sqd-benchmarks, `runs/rtx5090-2026-12-24/results/v9/`.
+
+### 05:27-05:34 UTC, headroom (scripts/v9_headroom.py at 1df7fcb; headroom16.json sha256 56b0c321...)
+CAS(10e or 8e, 16o), cc-pVDZ, hand-picked development molecules. Energy relative to PT2 growth in canonical orbitals, mHa.
+"NO+HB+ASCI" is the Phase 5 method; "iterated NO" its best of three more rounds; "optimised" is full per-molecule orbital
+optimisation alternated with selection (known classical work, hundreds of solves).
+
+| molecule | strings | HB | HB+ASCI | NO+HB+ASCI | iterated NO (best) | optimised | room over NO+HB+ASCI |
+|---|---|---|---|---|---|---|---|
+| N2 1.10 | 80 | 7.06 | -0.63 | -8.65 | -9.31 | -10.29 | 1.64 |
+| N2 1.80 | 80 | 8.76 | -1.98 | -11.43 | -12.17 | -13.90 | 2.47 |
+| N2 2.40 | 80 | 12.97 | -2.75 | -14.29 | -17.88 | -26.71 | 12.42 |
+| CO 1.128 | 80 | 4.47 | 0.00 | -8.06 | -8.26 | -10.26 | 2.20 |
+| CO 1.90 | 80 | 5.08 | -0.42 | -10.87 | -11.06 | -13.65 | 2.78 |
+| HF 0.917 | 80 | 6.21 | 0.21 | -7.81 | -7.85 | -8.69 | 0.88 |
+| HF 1.80 | 80 | 3.85 | -0.02 | -10.35 | -11.01 | -11.41 | 1.06 |
+| NH3 1.00 | 80 | 2.89 | 0.05 | -2.48 | -2.46 | -4.36 | 1.88 |
+| N2 1.10 | 240 | 0.81 | 0.11 | -1.97 | -2.42 | -2.52 | 0.55 |
+| N2 1.80 | 240 | 3.17 | -1.15 | -6.40 | -6.76 | -7.49 | 1.09 |
+| N2 2.40 | 240 | 3.72 | -0.56 | -7.12 | -7.45 | -8.32 | 1.20 |
+| CO 1.128 | 240 | 0.90 | 0.05 | -2.09 | -1.93 | -2.45 | 0.36 |
+| CO 1.90 | 240 | 1.36 | 0.06 | -3.12 | -3.16 | -3.75 | 0.63 |
+| HF 0.917 | 240 | 0.41 | 0.03 | -1.22 | -1.22 | -1.22 | 0.00 |
+| HF 1.80 | 240 | 0.42 | 0.02 | -1.34 | -1.37 | -1.34 | 0.00 |
+| NH3 1.00 | 240 | 0.31 | 0.00 | -0.74 | -0.74 | -0.75 | 0.01 |
+
+Reading: the room is in the frame and at small budgets. Iterating natural orbitals is not monotone and leaves most of it.
+At 240 strings and hydrides there is nothing left to win, so 80 strings is the budget to test at.
+
+### 05:33 UTC, first training try (scripts/v9_train.py, hand-picked molecules, results/v9/run1)
+Stopped at step 30 of a planned 5 minutes: gains over natural orbitals 0.02 to 0.11 mHa, 3 s per step. Too slow to judge.
+Cause found later: a tiny eigenproblem was being solved on the GPU, which costs milliseconds each time.

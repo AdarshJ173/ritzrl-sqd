@@ -150,8 +150,8 @@ def solve(H, idx, guess=None, tol=1e-8, maxit=60, fast=False):
     e_old = None
     for _ in range(maxit):
         B = torch.stack([v.ravel() for v in Vs]); S = torch.stack([v.ravel() for v in Ss])
-        w, u = torch.linalg.eigh(0.5 * (B @ S.T + S @ B.T))
-        e, u = w[0], u[:, 0]
+        P = (B @ S.T).cpu(); w, u = np.linalg.eigh(0.5 * (P + P.T).double().numpy())  # tiny matrix: far faster on the CPU
+        e, u = float(w[0]), torch.as_tensor(u[:, 0], dtype=X, device=H.dev)
         C = (u @ B).reshape(K, K); sC = (u @ S).reshape(K, K)
         r = sC - e * C
         if r.norm() < rstop or (e_old is not None and abs(e - e_old) < tol and r.norm() < 1e-3):
