@@ -87,7 +87,7 @@ def one(t):
 
 def build(a):
     from multiprocessing import Pool
-    rows = [r for r in json.load(open(FILE))["molecules"] if r["part"] == a.part]
+    rows = [r for r in json.load(open(FILE))["molecules"] if r["part"] == a.part and (not a.names or r["name"] in a.names)]
     jobs = [(r, n, s) for r in rows for n in a.norb for s in a.scales]
     with Pool(a.workers) as p:
         out = p.map(one, jobs, chunksize=1)
@@ -102,5 +102,5 @@ def build(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["split", "build"]); ap.add_argument("--src")
     ap.add_argument("--part"); ap.add_argument("--norb", type=int, nargs="+"); ap.add_argument("--scales", type=float, nargs="+")
-    ap.add_argument("--out"); ap.add_argument("--workers", type=int, default=8); a = ap.parse_args()
+    ap.add_argument("--names", nargs="+", help="only these molecules of the part"); ap.add_argument("--out"); ap.add_argument("--workers", type=int, default=8); a = ap.parse_args()
     split(a.src) if a.cmd == "split" else build(a)
