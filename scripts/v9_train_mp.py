@@ -13,7 +13,7 @@ def worker(rank, a, q_in, q_out):
     from ritzrl.gpu import engine as E, frame as F
     train = pickle.load(open(a.train, "rb")); dev = pickle.load(open(a.dev, "rb")) if a.dev else []
     ham = lambda d: E.Ham(d["h1"], d["h2"], d["nel"], "cuda", d["ecore"], d["x"])  # noqa: E731
-    pol = F.make_policy(a.arch, a.hidden).cuda(); base = {}
+    pol = F.make_policy(a.arch, a.hidden).cuda(); torch.cuda.set_per_process_memory_fraction(0.12)
     while True:
         msg = q_in.get()
         if msg is None:
@@ -34,17 +34,18 @@ def worker(rank, a, q_in, q_out):
                     (loss / max(abs(e0 - d["e_hf"]), 0.02) * 100).backward()
                     info.append((e - F.final_energy(Hn, K)[0]) * 1000 if chk else float("nan"))
                 except Exception as ex:
+                    torch.cuda.empty_cache()
                     print("job failed", d["name"], d["scale"], ex, flush=True)
             q_out.put(([p.grad.cpu().numpy() if p.grad is not None else None for p in pol.parameters()], len(jobs), info))
         else:  # evaluation on development molecules
             for j, T, K, use in jobs:
-                d = dev[j]; key = (j, T, K)
-                if not use:
-                    if key not in base:
-                        base[key] = F.final_energy(F.apply(None, ham(d), a.K0, T), K)[0]
-                    q_out.put((j, T, K, use, base[key]))
-                else:
-                    q_out.put((j, T, K, use, F.final_energy(F.apply(pol, ham(d), a.K0, T), K)[0]))
+                for attempt in range(20):  # the GPU is shared; wait for memory instead of dying
+                    try:
+                        e = F.final_energy(F.apply(pol if use else None, ham(dev[j]), a.K0, T), K)[0]; break
+                    except torch.OutOfMemoryError:
+                        torch.cuda.empty_cache(); time.sleep(1 + rank % 3)
+                q_out.put((j, T, K, use, e))
+            torch.cuda.empty_cache()
 
 
 def main():
@@ -113,6 +114,8 @@ def main():
         if chk:
             rec["gain_mha"] = round(float(np.nanmean(gains)), 4)
         log.append(rec)
+        if step % 20 == 0:
+            torch.save(pol.state_dict(), f"{a.out}/last.pt")
         if chk or "dev" in rec:
             print(json.dumps(rec), flush=True); json.dump(dict(args=vars(a), log=log), open(f"{a.out}/train_log.json", "w"))
         step += 1

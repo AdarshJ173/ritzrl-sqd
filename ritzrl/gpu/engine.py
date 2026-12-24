@@ -23,6 +23,8 @@ class Tables:
         k = (norb, nel, str(dev))
         if k not in cls._cache:
             cls._cache[k] = cls(norb, nel, dev)
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()  # the build needs far more than the tables keep
         return cls._cache[k]
 
     def __init__(self, norb, nel, dev):
