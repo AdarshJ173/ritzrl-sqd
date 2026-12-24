@@ -23,7 +23,7 @@ class State:
 
     def __init__(self, H, e, C, idx, t=0, A_prev=None, k_prev=None, mem=(), floor=FLOOR, radius=0.3):
         self.floor, self.radius = floor, radius; self.H, self.e, self.C, self.idx, self.t = H, e, C, idx, t
-        g1, _, _ = E.rdms(H, C, idx); self.g1, self.A = g1, E.orb_grad(H, C, idx)
+        self.g1, self.g2, _ = E.rdms(H, C, idx); self.A = E.orb_grad(H, C, idx, (self.g1, self.g2))
         z = torch.zeros_like(self.A); self.A_prev, self.k_prev = (z if A_prev is None else A_prev), (z if k_prev is None else k_prev)
         # L-BFGS memory (step, gradient change), exactly as the classical rival keeps it, and its proposed turn
         n = self.g1.diagonal(); f = (H.h1 + torch.einsum("pqrs,rs->pq", H.h2, self.g1) - 0.5 * torch.einsum("psrq,rs->pq", H.h2, self.g1)).diagonal()
@@ -94,10 +94,10 @@ def step(pol, s, train=False):
     with torch.set_grad_enabled(train):
         k = s.q if pol is None else pol(*features(s)) * (s.radius / 0.3 if s.radius < 0.3 else 1.0); U = torch.linalg.matrix_exp(k)
     HR = s.H.rotated(U.detach()); e, C, idx = E.solve(HR, s.idx, (s.idx, s.C))
-    loss = None
-    if train:
-        h1, h2 = rotate_diff(s.H.h1, s.H.h2, U); loss = E.ritz_energy(h1, h2, s.H.T, idx, C)
-    return State(HR, e, C, idx, s.t + 1, s.A, k.detach(), s.mem, s.floor, s.radius), loss
+    new, loss = State(HR, e, C, idx, s.t + 1, s.A, k.detach(), s.mem, s.floor, s.radius), None
+    if train:  # the energy is linear in the integrals, so the density matrices the new state already holds give its value and its exact gradient
+        h1, h2 = rotate_diff(s.H.h1, s.H.h2, U); loss = (new.g1 * h1).sum() + (new.g2 * h2).sum()
+    return new, loss
 
 
 def retreat(best, trial):

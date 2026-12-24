@@ -316,9 +316,9 @@ def rdms(H, C, idx):
     return 0.5 * (g1 + g1.T), g2, float(e) + H.ecore
 
 
-def orb_grad(H, C, idx):
-    """Gradient of the Ritz energy with respect to kappa at U = exp(kappa), kappa antisymmetric, C fixed."""
-    g1, g2, _ = rdms(H, C, idx)
+def orb_grad(H, C, idx, g=None):
+    """Gradient of the Ritz energy with respect to kappa at U = exp(kappa), kappa antisymmetric, C fixed. g: (g1, g2) from rdms if already known."""
+    g1, g2 = rdms(H, C, idx)[:2] if g is None else g
     h1, h2 = H.h1, H.h2
     # h1' = U^T h1 U etc. dE/dU at U = 1
     A = 2 * h1 @ g1
