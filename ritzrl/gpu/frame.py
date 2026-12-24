@@ -62,6 +62,33 @@ class FramePolicy(nn.Module):
         return self.cap * torch.tanh(k / self.cap)
 
 
+class FrameNet(nn.Module):
+    """FramePolicy plus rounds of message passing, so the turn of one pair can depend on the others.
+
+    Orbital states s_p are sign-free; they are updated from sum_q w(inv_pq, s_p, s_q), and the pair network sees s_p, s_q."""
+
+    def __init__(self, hidden=48, rounds=2, cap=0.5, d=16):
+        super().__init__()
+        mlp = lambda i, o: nn.Sequential(nn.Linear(i, hidden), nn.SiLU(), nn.Linear(hidden, o))  # noqa: E731
+        self.msg = nn.ModuleList([mlp(N_INV + 2 * d, d) for _ in range(rounds)])
+        self.upd = nn.ModuleList([mlp(2 * d, d) for _ in range(rounds)])
+        self.out = nn.Sequential(nn.Linear(N_INV + 2 * d, hidden), nn.SiLU(), nn.Linear(hidden, hidden), nn.SiLU(), nn.Linear(hidden, N_ODD))
+        nn.init.zeros_(self.out[-1].weight); nn.init.zeros_(self.out[-1].bias)
+        self.double(); self.cap, self.d = cap, d
+
+    def forward(self, odd, inv):
+        N = inv.shape[0]; s = torch.zeros(N, self.d, dtype=inv.dtype, device=inv.device)
+        cat = lambda s: torch.cat([inv, s[:, None].expand(N, N, -1), s[None].expand(N, N, -1)], -1)  # noqa: E731
+        for m, u in zip(self.msg, self.upd):
+            s = s + u(torch.cat([s, m(cat(s)).sum(1) / 8], -1))
+        k = (self.out(cat(s)).permute(2, 0, 1) * odd).sum(0); k = k - k.T
+        return self.cap * torch.tanh(k / self.cap)
+
+
+def make_policy(arch, hidden):
+    return FramePolicy(hidden) if arch == "pair" else FrameNet(hidden)
+
+
 def rotate_diff(h1, h2, U):
     h1 = U.T @ h1 @ U
     for _ in range(4):  # rotate one index at a time and cycle
