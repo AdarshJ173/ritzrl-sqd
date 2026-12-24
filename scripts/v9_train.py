@@ -31,7 +31,7 @@ def main():
     ap.add_argument("--lr", type=float, default=3e-3); ap.add_argument("--hidden", type=int, default=48)
     ap.add_argument("--K0", type=int, default=80); ap.add_argument("--K", type=int, nargs="+", default=[80])
     ap.add_argument("--norb", type=int, nargs="+", default=[10, 12, 14]); ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--workers", type=int, default=6); a = ap.parse_args()
+    ap.add_argument("--vK", type=int, nargs="+", default=[80]); ap.add_argument("--workers", type=int, default=6); a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     rng = np.random.default_rng(a.seed)
     jobs = []
@@ -54,7 +54,7 @@ def main():
         for i, d in enumerate(val):
             rec = {}
             for T in (1, 2):
-                for K in (80, 160):
+                for K in a.vK:
                     if (i, T, K) not in base:
                         base[i, T, K] = F.final_energy(F.apply(None, ham(d), a.K0, T), K)[0]
                     if step:

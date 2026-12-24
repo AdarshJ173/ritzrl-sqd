@@ -120,11 +120,21 @@ def _sigma(C, Hs, V, E):
     return Hs @ C + C @ Hs + torch.einsum("mab,mbc->ac", E, Y), Y
 
 
-def solve(H, idx, guess=None, tol=1e-8, maxit=60, shift=0.0):
-    """Lowest symmetric (even-spin) Ritz vector on idx x idx. Returns (E_total, C, sorted idx)."""
+def solve(H, idx, guess=None, tol=1e-8, maxit=60, fast=False):
+    """Lowest symmetric (even-spin) Ritz vector on idx x idx. Returns (E_total, C, sorted idx).
+
+    fast=True works in single precision to a loose tolerance: used only for the vectors that steer growth. Every
+    reported energy comes from a double-precision solve."""
+    if not fast and len(torch.unique(idx)) >= 60:  # cheap single-precision start, then polish in double precision
+        _, c0, i0 = solve(H, idx, guess, fast=True)
+        guess = (i0, c0)
     idx = torch.sort(torch.unique(idx)).values
     T = H.T; Hf, V, hdf = H.pieces()
     Hs = Hf[idx][:, idx]; hd = hdf[idx][:, idx]; E = e_tensor(T, idx); K = len(idx)
+    X = torch.float32 if fast else DT
+    if fast:
+        tol = 2e-6
+    rstop = 1e-3 if fast else 1e-5
     if guess is None:
         # Dense start: lowest vector over the 200 lowest diagonal determinants would be costlier; a unit vector is enough
         C = torch.zeros(K, K, dtype=DT, device=H.dev); j = int(hd.diagonal().argmin()); C[j, j] = 1.0
@@ -135,6 +145,7 @@ def solve(H, idx, guess=None, tol=1e-8, maxit=60, shift=0.0):
         keep = pos[oi] >= 0; C = torch.zeros(K, K, dtype=DT, device=H.dev)
         k = pos[oi[keep]]; C[k[:, None], k[None, :]] = oc[keep][:, keep]
     C = 0.5 * (C + C.T); C = C / C.norm()
+    C, Hs, V, E, hd = (z.to(X) for z in (C, Hs, V, E, hd))
     Vs, Ss = [C], [_sigma(C, Hs, V, E)[0]]
     e_old = None
     for _ in range(maxit):
@@ -143,7 +154,7 @@ def solve(H, idx, guess=None, tol=1e-8, maxit=60, shift=0.0):
         e, u = w[0], u[:, 0]
         C = (u @ B).reshape(K, K); sC = (u @ S).reshape(K, K)
         r = sC - e * C
-        if r.norm() < 1e-5 or (e_old is not None and abs(e - e_old) < tol and r.norm() < 1e-3):
+        if r.norm() < rstop or (e_old is not None and abs(e - e_old) < tol and r.norm() < 1e-3):
             break
         e_old = e
         den = hd - e; den = torch.where(den.abs() < 1e-2, torch.full_like(den, 1e-2), den)
@@ -156,6 +167,7 @@ def solve(H, idx, guess=None, tol=1e-8, maxit=60, shift=0.0):
         if n < 1e-10:
             break
         t = t / n; Vs.append(t); Ss.append(_sigma(t, Hs, V, E)[0])
+    C = C.to(DT)
     return float(e) + H.ecore, C / C.norm(), idx
 
 
@@ -236,7 +248,8 @@ def grow(H, sizes, rule="pt2", asci=False, start=None, per=10, guess=None):
                 else:
                     cost["lookups"] += T.N ** 2
             add = ext[torch.argsort(-sc)[:n]]
-            e, C, idx = solve(H, torch.cat([idx, add]), (idx, C)); cost["solves"] += 1
+            e, C, idx = solve(H, torch.cat([idx, add]), (idx, C), fast=True); cost["solves"] += 1
+        e, C, idx = solve(H, idx, (idx, C))
         out[size] = (e, C, idx)
         if asci:
             out[size] = keep_top(H, e, C, idx, cost)

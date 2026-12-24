@@ -36,3 +36,5 @@ for n in (16,):
     m = mols.build("N2", 1.8, n); t = time.time(); H = E.Ham(m["h1"], m["h2"], 5, "cuda", m["ecore"]); H.pieces(); torch.cuda.synchronize()
     print("tables 16", round(time.time() - t, 2)); t = time.time(); o, c = E.grow(H, [80, 240]); torch.cuda.synchronize()
     print("grow 240 at 16 orbitals", round(time.time() - t, 2), c, [o[k][0] for k in o], "GB", torch.cuda.max_memory_allocated() / 1e9)
+for K in (80, 240):
+    t = time.time(); a = E.solve(H, o[K][2]); torch.cuda.synchronize(); print(K, "solve s", round(time.time() - t, 3), "vs grown", (a[0] - o[K][0]) * 1e6, "uHa")
