@@ -117,3 +117,19 @@ Before training it matches the tuned rival; everything after that is learned.
 - Localised (Boys) natural orbitals: 2 to 8 mHa worse.
 - Dipole inputs to close the N2 gap: failed (prediction P1 in `first_principles.md`). The cause was a free angle inside degenerate pairs.
 - One-shot frame model `run6`: stopped improving at -0.41 (published) and -0.78 (stretched).
+
+### 06:21 UTC, safeguarded rivals and per-case wins (`results/v10/dev_s2.*.json`, `safe_*.json`)
+A line search throws solves away on some stretched molecules (ozone, N2O and CO2 at 1.4 gained nothing at m = 1), so the L-BFGS rival above was not the strongest fair one.
+A trust-radius version that never wastes a solve was added and tuned on 68 training states from 20 molecules.
+| arm | published m=3 | published m=6 | stretched m=3 | stretched m=6 |
+|---|---|---|---|---|
+| L-BFGS floor 0.01 | -0.822 | -1.088 | -1.512 | -2.253 |
+| L-BFGS floor 0.03 | -0.872 | -1.274 | -1.868 | -2.294 |
+| L-BFGS floor 0.2 | -0.648 | -0.943 | -1.510 | -2.062 |
+| safeguarded, floor 0.01, radius 0.1 | -0.907 | -1.281 | -1.744 | -2.380 |
+| safeguarded, floor 0.01, radius 0.3 | -0.980 | -1.284 | -1.837 | -2.447 |
+| safeguarded, floor 0.03, radius 0.3 | -0.873 | -1.273 | -1.741 | -2.172 |
+| **RitzRL s2, seed 0** | **-1.235** | **-1.447** | **-2.362** | **-2.739** |
+
+Lower than every rival on 20 of 20 cases at m = 3 and m = 6, also against the best rival of each case. On the smaller training systems the lead nearly closes at m = 6
+(-0.491 against -0.457): both are close to the bottom there. So the gain is in reaching the good frame in fewer solves, and it shrinks as solves are added.

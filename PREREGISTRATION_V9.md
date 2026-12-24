@@ -29,10 +29,15 @@ A case is dropped, and named, only if RHF does not converge or the basis has too
 4. **m extra solves, the only part that differs**: model steps, or a classical orbital optimiser. 5. 80 strings again in the final orbitals; its energy counts.
 
 ## Rivals
-Tuned on 97 states drawn from training molecules only (`scripts/v10_rivals.py`): L-BFGS with curvature floor 0.01 (best on training at m = 3 and 6), and also floors 0.03 and 0.2; Newton with the
-exact orbital Hessian plus L-BFGS memory (floor 0.01). The untrained stepper is a rival too: it is a classical method (L-BFGS with a refreshed diagonal and no line search) and the control for what learning adds. Each is capped at exactly m solves. The **best rival** for a given m is the one with the lowest mean energy
-on the locked set itself, chosen after the fact, which favours the rivals.
+All tuned on training molecules only. Each uses at most m solves (the safeguarded ones exactly m). The model must beat the one that turns out best.
+- `lbfgs01`, `lbfgs03`, `lbfgs2`: L-BFGS with a line search, curvature floors 0.01, 0.03, 0.2; `lbfgs01s`: floor 0.01 with the largest turn capped at 0.1.
+- `safe01`, `safe01w`, `safe03`: the safeguarded optimiser. The same L-BFGS turn inside a trust radius (0.1, 0.3, 0.3; floors 0.01, 0.01, 0.03), no line search, so **no solve is lost to a
+  rejected step**; on an uphill step it returns to the best frame and halves the radius (`safe03` returns only when 2 mHa uphill). This is the model's own starting rule without training: the main control.
+- Newton with the exact orbital Hessian was weaker on training molecules at m = 3 and 6 and 2 to 3 times slower, so it is not in the locked run.
+The **best rival** for a given m is the one with the lowest mean energy on the locked set itself, chosen after the fact, which favours the rivals.
+Reported beside it, without a bar: wins against each rival, and against the best rival of each single case (an oracle over seven optimisers).
 Context arms: PT2, heat-bath, heat-bath + ASCI, natural orbitals repeated 2 and 3 times, and L-BFGS with 60 solves.
+The model's own uphill rule (return to the best frame when 2 mHa uphill) is unchanged: two alternatives gave identical results on 68 training states.
 
 ## Primary tests, both must pass
 Per case, the model value is the mean energy over the three seeds.
@@ -47,7 +52,7 @@ Per case, the model value is the mean energy over the three seeds.
 - S4: at m = 6 the model is below natural orbitals repeated 3 times (more solves) on at least 70% of cases.
 - S5: simulated quantum start. Step 1 grows from the 40 most frequent strings of a simulated LUCJ circuit (10,000 shots, 5% bit flips, sampler seed 7000)
   instead of Hartree-Fock. The primary rule for m = 3 and m = 6 on those runs. Simulated samples, not hardware.
-- S6: seconds spent in stage 4, model against best rival, reported without a bar.
+- S6: seconds spent in stage 4, reported without a bar. The locked run is split into shards that share one GPU, so its seconds are only comparable between arms, not absolute; clean seconds come from an unsharded development run.
 - S7: size transfer. On the first 6 family A and first 4 family B test molecules (list order) that have enough orbitals, 20 orbitals, published geometry, m = 3 and 6:
   mean difference in the model's favour. Run only if the balance allows, and said so if not.
 
@@ -60,7 +65,7 @@ strings kept, against turning and re-choosing strings) is printed by the same sc
 
 ## How often the development set was looked at
 Ten development molecules (20 cases) were scored many times: headroom, angle-fix, dipole and localisation tables (about 5 looks), classical arms (3), the first model `run6` (4 scores),
-the first stepper `s1` (6 scores), a rival check that led to dropping `s1` (1), and the registered recipe `s2` during seed 0 (6 scores), seeds 1 and 2 (6 each). The rival check changed the recipe: the
+the first stepper `s1` (6 scores), a rival check that led to dropping `s1` (1), and the registered recipe `s2` during seed 0 (6 scores), seeds 1 and 2 (6 each), and one check of `s2` against all seven rivals (lower on 20 of 20 cases against every one of them, and against the best of each case, at m = 3 and m = 6; the margin over the best rival is 0.26 and 0.49 mHa at m = 3, 0.16 and 0.29 at m = 6, published and stretched). The rival check changed the recipe: the
 first stepper led the tuned rival by only 0.1 to 0.4 mHa, so the second one was built on top of that rival. Two runs of the first stepper (seeds 1 and 2) crashed on GPU memory and were abandoned
 with that recipe. Development gains are therefore optimistic, and only the locked numbers count.
 
