@@ -12,7 +12,7 @@ from ritzrl.gpu import engine as E, frame as F, orbopt
 ap = argparse.ArgumentParser(); ap.add_argument("--data", required=True); ap.add_argument("--out", required=True)
 ap.add_argument("--model"); ap.add_argument("--arch", default="net"); ap.add_argument("--hidden", type=int, default=64)
 ap.add_argument("--K", type=int, nargs="+", default=[80]); ap.add_argument("--K0", type=int, default=80)
-ap.add_argument("--arms", nargs="+", default=["pt2", "hb", "hb+asci", "no:1", "no:2", "no:3", "grad:0.3", "grad:1.0", "lbfgs:3", "lbfgs:6",
+ap.add_argument("--arms", nargs="+", default=["pt2", "hb", "hb+asci", "no:1", "no:2", "no:3", "lb0:3", "lb0:6", "lb0:12", "lb0:24", "grad:1.0", "lbfgs:3", "lbfgs:6",
                                              "lbfgs:12", "lbfgs:24", "model:1", "model:2", "model:3", "model+lbfgs:6", "opt"])
 a = ap.parse_args()
 pol = None
@@ -36,6 +36,9 @@ def frame(arm, H, K, cost):
             if len(tr) < 2 or c["solves"] >= lim:
                 break
         cost["solves"] += c["solves"]; return H
+    if k == "lb0":  # the cheapest classical route: optimise from the canonical seed directly, then regrow once
+        e, C, idx = F.final_energy(H, a.K0, cost=cost); c = dict(solves=0)
+        H, e, C, idx, _, _ = orbopt.optimise(H, e, C, idx, steps=60, cost=c, max_solves=int(v)); cost["solves"] += c["solves"]; return H
     if k == "grad":
         e, C, idx = F.final_energy(H, a.K0, cost=cost); Hn, n, A, _ = F.no_frame(H, C, idx)
         d = orbopt.hess_diag(Hn, torch.diag(n)); kap = torch.clamp(-float(v) * A / d, -0.3, 0.3)
