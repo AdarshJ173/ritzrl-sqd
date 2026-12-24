@@ -21,8 +21,8 @@ FLOOR = 0.01  # curvature floor of the tuned classical optimiser whose direction
 class State:
     """H, C, idx, e plus memory of the last step (gradient and turn)."""
 
-    def __init__(self, H, e, C, idx, t=0, A_prev=None, k_prev=None, mem=()):
-        self.H, self.e, self.C, self.idx, self.t = H, e, C, idx, t
+    def __init__(self, H, e, C, idx, t=0, A_prev=None, k_prev=None, mem=(), floor=FLOOR, radius=0.3):
+        self.floor, self.radius = floor, radius; self.H, self.e, self.C, self.idx, self.t = H, e, C, idx, t
         g1, _, _ = E.rdms(H, C, idx); self.g1, self.A = g1, E.orb_grad(H, C, idx)
         z = torch.zeros_like(self.A); self.A_prev, self.k_prev = (z if A_prev is None else A_prev), (z if k_prev is None else k_prev)
         # L-BFGS memory (step, gradient change), exactly as the classical rival keeps it, and its proposed turn
@@ -33,15 +33,18 @@ class State:
             y = self.A - self.A_prev
             if float((self.k_prev * y).sum()) > 2e-10:
                 self.mem = (self.mem + [(self.k_prev, y)])[-8:]
-        q, al = self.A.clone(), []
+        self.propose()
+
+    def propose(self):
+        floor, radius = self.floor, self.radius; q, al = self.A.clone(), []
         for sk, yk in reversed(self.mem):
             a = (sk * q).sum() / (sk * yk).sum(); al.append(a); q = q - a * yk
-        q = q / (self.d0 + FLOOR)
+        q = q / (self.d0 + floor)
         for (sk, yk), a in zip(self.mem, reversed(al)):
             q = q + sk * (a - (yk * q).sum() / (sk * yk).sum())
         if float((q * self.A).sum()) <= 0:
-            q = self.A / (self.d0 + FLOOR)
-        self.q = -q * min(1.0, 0.3 / (float(q.abs().max()) + 1e-12))
+            q = self.A / (self.d0 + floor)
+        self.q = -q * min(1.0, radius / (float(q.abs().max()) + 1e-12))
 
 
 def features(s):
@@ -89,23 +92,36 @@ class Stepper(nn.Module):
 def step(pol, s, train=False):
     """One turn plus one solve on the same strings. With train=True also returns the energy as a differentiable number."""
     with torch.set_grad_enabled(train):
-        k = pol(*features(s)); U = torch.linalg.matrix_exp(k)
+        k = s.q if pol is None else pol(*features(s)) * (s.radius / 0.3 if s.radius < 0.3 else 1.0); U = torch.linalg.matrix_exp(k)
     HR = s.H.rotated(U.detach()); e, C, idx = E.solve(HR, s.idx, (s.idx, s.C))
     loss = None
     if train:
         h1, h2 = rotate_diff(s.H.h1, s.H.h2, U); loss = E.ritz_energy(h1, h2, s.H.T, idx, C)
-    return State(HR, e, C, idx, s.t + 1, s.A, k.detach(), s.mem), loss
+    return State(HR, e, C, idx, s.t + 1, s.A, k.detach(), s.mem, s.floor, s.radius), loss
 
 
-def run(pol, H, e, C, idx, m, cost=None):
-    """m frozen steps; returns the best frame seen (energies are variational, so the lowest is always the best)."""
-    s = best = State(H, e, C, idx)
+def retreat(best, trial):
+    """The last turn raised the energy: stand at the best frame again, keep what the failed trial taught about curvature, halve the radius."""
+    y = trial.A - trial.A_prev; mem = best.mem + [(trial.k_prev, y)] if trial.t == best.t + 1 and float((trial.k_prev * y).sum()) > 2e-10 else best.mem
+    s = State(best.H, best.e, best.C, best.idx, best.t, best.A_prev, best.k_prev, (), best.floor, trial.radius / 2)
+    s.mem = mem[-8:]; s.propose(); return s
+
+
+def run(pol, H, e, C, idx, m, cost=None, uphill="reset", path=None, floor=FLOOR, radius=0.3):
+    """m frozen steps, exactly m solves; returns the best frame seen (energies are variational, so the lowest is always the best).
+    pol=None is the safeguarded classical optimiser: the L-BFGS turn inside a trust radius, no line search, so no solve is thrown away.
+    uphill: "reset" goes back only when far uphill (2 mHa) and forgets; "back" goes back on any rise and shrinks the radius; "tr" does so when far uphill."""
+    s = best = State(H, e, C, idx, floor=floor, radius=radius)
     for _ in range(m):
         s, _ = step(pol, s)
         if cost is not None:
             cost["solves"] += 1
         if s.e < best.e:
             best = s
-        elif s.e > best.e + 2e-3:  # far uphill: go back to the best frame and forget the memory
-            s = State(best.H, best.e, best.C, best.idx, t=0)
+        elif uphill == "reset" and s.e > best.e + 2e-3:
+            s = State(best.H, best.e, best.C, best.idx, t=0, floor=floor, radius=radius)
+        elif uphill == "back" or uphill == "tr" and s.e > best.e + 2e-3:
+            s = retreat(best, s)
+        if path is not None:
+            path.append(best)
     return best
