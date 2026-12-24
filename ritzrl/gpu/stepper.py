@@ -3,7 +3,8 @@
 State: orbitals (H), strings idx, vector C. One step reads pair quantities, turns the orbitals by exp(kappa) and re-solves
 once on the same strings, so a step costs exactly one subspace solve, the same as one accepted L-BFGS step. After m
 steps strings are picked again in the new orbitals. The reward of a step is the Ritz energy it reaches.
-Training starts at the classical rule kappa = -gradient / curvature (the first L-BFGS step).
+Training starts at the tuned classical optimiser itself: the network receives the L-BFGS turn as an input and its first output
+is that turn (up to a smooth cap), so anything it gains is learned on top of the strongest rival.
 """
 from __future__ import annotations
 
@@ -13,16 +14,34 @@ from torch import nn
 from . import engine as E
 from .frame import rotate_diff
 
-N_ODD, N_INV = 16, 25
+N_ODD, N_INV = 18, 27
+FLOOR = 0.01  # curvature floor of the tuned classical optimiser whose direction the network starts from
 
 
 class State:
     """H, C, idx, e plus memory of the last step (gradient and turn)."""
 
-    def __init__(self, H, e, C, idx, t=0, A_prev=None, k_prev=None):
+    def __init__(self, H, e, C, idx, t=0, A_prev=None, k_prev=None, mem=()):
         self.H, self.e, self.C, self.idx, self.t = H, e, C, idx, t
         g1, _, _ = E.rdms(H, C, idx); self.g1, self.A = g1, E.orb_grad(H, C, idx)
         z = torch.zeros_like(self.A); self.A_prev, self.k_prev = (z if A_prev is None else A_prev), (z if k_prev is None else k_prev)
+        # L-BFGS memory (step, gradient change), exactly as the classical rival keeps it, and its proposed turn
+        n = self.g1.diagonal(); f = (H.h1 + torch.einsum("pqrs,rs->pq", H.h2, self.g1) - 0.5 * torch.einsum("psrq,rs->pq", H.h2, self.g1)).diagonal()
+        self.d0 = 2 * ((n[:, None] - n[None]) * (f[None] - f[:, None])).abs()
+        self.mem = list(mem)
+        if t > 0:
+            y = self.A - self.A_prev
+            if float((self.k_prev * y).sum()) > 2e-10:
+                self.mem = (self.mem + [(self.k_prev, y)])[-8:]
+        q, al = self.A.clone(), []
+        for sk, yk in reversed(self.mem):
+            a = (sk * q).sum() / (sk * yk).sum(); al.append(a); q = q - a * yk
+        q = q / (self.d0 + FLOOR)
+        for (sk, yk), a in zip(self.mem, reversed(al)):
+            q = q + sk * (a - (yk * q).sum() / (sk * yk).sum())
+        if float((q * self.A).sum()) <= 0:
+            q = self.A / (self.d0 + FLOOR)
+        self.q = -q * min(1.0, 0.3 / (float(q.abs().max()) + 1e-12))
 
 
 def features(s):
@@ -35,13 +54,13 @@ def features(s):
     X = H.x - torch.diag_embed((H.x.diagonal(dim1=1, dim2=2) @ n / n.sum())[:, None].expand(3, N))
     _, ax = torch.linalg.eigh(torch.einsum("apq,bpq->ab", X, X).cpu()); X = torch.einsum("ab,apq->bpq", ax.to(n.device), X)
     w = gap + 0.2
-    odd = torch.stack([A / d, A, s.k_prev, (A - s.A_prev) / d, s.A_prev / d, g1, F / w, pp / w, qq / w, (J @ ent) / w, (Kx @ ent) / w,
+    odd = torch.stack([s.q, A / (s.d0 + FLOOR), A / d, A, s.k_prev, (A - s.A_prev) / d, s.A_prev / d, g1, F / w, pp / w, qq / w, (J @ ent) / w, (Kx @ ent) / w,
                        (F @ g1 - g1 @ F) / d, F, *X]) * off
     lg = lambda v: torch.log10(v.abs() + 1e-6) / 3 + 1  # noqa: E731
     ex = lambda v: v[:, None].expand(N, N)  # noqa: E731
     Jd = torch.einsum("ppqq->pq", h2); Kd = torch.einsum("pqpq->pq", h2)
     c = lambda v: torch.full((N, N), float(v), dtype=E.DT, device=n.device)  # noqa: E731
-    inv = torch.stack([ex(n) - 1, ex(n).T - 1, lg(ex(ent)), lg(ex(ent).T), ex(f) / 2, ex(f).T / 2, torch.log(d), torch.log(w), Jd - 0.5, Kd * 5,
+    inv = torch.stack([lg(s.q), torch.log(s.d0 + FLOOR) / 3, ex(n) - 1, ex(n).T - 1, lg(ex(ent)), lg(ex(ent).T), ex(f) / 2, ex(f).T / 2, torch.log(d), torch.log(w), Jd - 0.5, Kd * 5,
                        lg(A * off), lg(s.A_prev), lg(s.k_prev), lg((A - s.A_prev) * off), lg(g1 * off), lg(F * off), lg(pp * off), lg(qq * off),
                        torch.tanh(20 * s.k_prev * A) , *[lg(x * off) for x in X], c(min(s.t, 6) / 6), c(s.t == 0), lg(c(float(A.norm())))], -1)
     return odd, inv
@@ -55,7 +74,7 @@ class Stepper(nn.Module):
         self.out = nn.Sequential(nn.Linear(N_INV + 2 * d, hidden), nn.SiLU(), nn.Linear(hidden, hidden), nn.SiLU(), nn.Linear(hidden, N_ODD))
         nn.init.zeros_(self.out[-1].weight); nn.init.zeros_(self.out[-1].bias)
         with torch.no_grad():
-            self.out[-1].bias[0] = -0.5  # with the antisymmetrisation below this is exactly -A / d
+            self.out[-1].bias[0] = 0.5  # with the antisymmetrisation below this is exactly the tuned L-BFGS turn
         self.double(); self.d, self.cap = d, cap
 
     def forward(self, odd, inv):
@@ -75,7 +94,7 @@ def step(pol, s, train=False):
     loss = None
     if train:
         h1, h2 = rotate_diff(s.H.h1, s.H.h2, U); loss = E.ritz_energy(h1, h2, s.H.T, idx, C)
-    return State(HR, e, C, idx, s.t + 1, s.A, k.detach()), loss
+    return State(HR, e, C, idx, s.t + 1, s.A, k.detach(), s.mem), loss
 
 
 def run(pol, H, e, C, idx, m, cost=None):
@@ -87,4 +106,6 @@ def run(pol, H, e, C, idx, m, cost=None):
             cost["solves"] += 1
         if s.e < best.e:
             best = s
+        elif s.e > best.e + 2e-3:  # far uphill: go back to the best frame and forget the memory
+            s = State(best.H, best.e, best.C, best.idx, t=0)
     return best

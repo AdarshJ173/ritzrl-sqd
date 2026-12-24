@@ -10,8 +10,8 @@ def worker(rank, a, q_in, q_out):
     import torch
     torch.set_num_threads(1)
     from ritzrl.gpu import engine as E, frame as F, stepper as S, orbopt
-    torch.cuda.set_per_process_memory_fraction(0.16 if rank < 4 else 0.055)
-    train = pickle.load(open(a.train, "rb"))[rank::a.procs]; dev = pickle.load(open(a.dev, "rb"))[rank::4] if rank < 4 else []  # few processes hold the large tables
+    torch.cuda.set_per_process_memory_fraction(0.14 if rank < a.dev_procs else 0.05)
+    train = pickle.load(open(a.train, "rb"))[rank::a.procs]; dev = pickle.load(open(a.dev, "rb"))[rank::a.dev_procs] if rank < a.dev_procs else []  # few processes hold the large tables
     ham = lambda d: E.Ham(d["h1"], d["h2"], d["nel"], "cuda", d["ecore"], d["x"])  # noqa: E731
 
     def start(d):
@@ -51,7 +51,7 @@ def worker(rank, a, q_in, q_out):
                 if key not in base:
                     base[key] = dict(no=F.final_energy(H, a.K0)[0])
                     for m in a.evalM:
-                        c = dict(solves=0); r = orbopt.optimise(H, s0["e"], s0["C"], s0["idx"], steps=m, cost=c, max_solves=m)
+                        c = dict(solves=0); r = orbopt.optimise(H, s0["e"], s0["C"], s0["idx"], steps=m, cost=c, max_solves=m, floor=0.01)
                         base[key][f"lbfgs{m}"] = F.final_energy(r[0], a.K0)[0]; base[key][f"lbfgs{m}_fixed"] = r[1]
                 r = dict(base[key])
                 for m in a.evalM:
@@ -67,7 +67,7 @@ def main():
     ap.add_argument("--lr", type=float, default=2e-3); ap.add_argument("--hidden", type=int, default=64); ap.add_argument("--K0", type=int, default=80)
     ap.add_argument("--M", type=int, default=4); ap.add_argument("--wt", type=float, nargs="+", default=[1.0])
     ap.add_argument("--evalM", type=int, nargs="+", default=[1, 2, 3, 6]); ap.add_argument("--eval_every", type=float, default=100, help="seconds")
-    ap.add_argument("--note", default=""); ap.add_argument("--seed", type=int, default=0); ap.add_argument("--init"); a = ap.parse_args()
+    ap.add_argument("--dev_procs", type=int, default=4); ap.add_argument("--note", default=""); ap.add_argument("--seed", type=int, default=0); ap.add_argument("--init"); a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     import torch
     import torch.multiprocessing as mp
