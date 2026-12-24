@@ -10,10 +10,14 @@ A configuration is a string of occupied orbitals, so it depends on the orbitals 
 orbitals; strings are then picked in the turned orbitals by the same heat-bath + ASCI rule for every arm.
 
 ## The model
-RitzRL stepper (`ritzrl/gpu/stepper.py`, 24,720 parameters). One step reads pair quantities of the current solution, turns the orbitals once
-and re-solves once on the same strings. Reward: the Ritz energy after the step. No reference energies are used in training.
-Training: `scripts/v10_train.py`, 39 public W4-11 molecules at 6 scales, 12 and 14 orbitals. Three training seeds; all three are evaluated and
-none is dropped. Weights are fixed by sha256 below before the locked Hamiltonians are built.
+RitzRL stepper, second version (`ritzrl/gpu/stepper.py`, 25,234 parameters). One step reads pair quantities of the current solution, turns the orbitals
+once and re-solves once on the same strings. The tuned L-BFGS turn is one of its inputs, and before training its output is exactly that turn (up to a smooth cap), so
+whatever separates it from the rival was learned. Reward: the Ritz energy after each step, whose exact gradient is used. No reference energies enter training.
+Training: `scripts/v10_train.py --minutes 7 --procs 14 --M 5 --per 2 --eval_every 90 --hidden 64 --seed S`, S = 0, 1, 2, on 39 public W4-11 molecules at 6 scales with 12 and 14 orbitals.
+All three seeds are evaluated and none is dropped. The final weights are used, never a best checkpoint. Their sha256 are in the table below, committed before the locked Hamiltonians are built.
+A seed is rerun, with the same number, only if the process crashes.
+
+SHA_TABLE
 
 ## Locked set
 `research/phase9_split.md`, 32 molecules (17 with first-row atoms only, 15 with Al, Si, P, S or Cl, a family absent from training), each at the published
@@ -25,8 +29,8 @@ A case is dropped, and named, only if RHF does not converge or the basis has too
 4. **m extra solves, the only part that differs**: model steps, or a classical orbital optimiser. 5. 80 strings again in the final orbitals; its energy counts.
 
 ## Rivals
-Tuned on 97 training states only (`scripts/v10_rivals.py`): L-BFGS with curvature floor 0.01 (best on training at m = 3 and 6), and also floors 0.03 and 0.2; Newton with the
-exact orbital Hessian plus L-BFGS memory (floor 0.003). Each is capped at exactly m solves. The **best rival** for a given m is the one with the lowest mean energy
+Tuned on 97 states drawn from training molecules only (`scripts/v10_rivals.py`): L-BFGS with curvature floor 0.01 (best on training at m = 3 and 6), and also floors 0.03 and 0.2; Newton with the
+exact orbital Hessian plus L-BFGS memory (floor 0.01). The untrained stepper is a rival too: it is a classical method (L-BFGS with a refreshed diagonal and no line search) and the control for what learning adds. Each is capped at exactly m solves. The **best rival** for a given m is the one with the lowest mean energy
 on the locked set itself, chosen after the fact, which favours the rivals.
 Context arms: PT2, heat-bath, heat-bath + ASCI, natural orbitals repeated 2 and 3 times, and L-BFGS with 60 solves.
 
@@ -50,7 +54,15 @@ Per case, the model value is the mean energy over the three seeds.
 ## What would count as failure
 Any miss in P1 or P2 is reported as the model failing its registered test. The locked set is run once.
 
+## Code
+Energies: `scripts/v10_test.py`. Verdicts: `scripts/v10_verdict.py`, committed before the locked molecules were built. The ablation (turning the orbitals with
+strings kept, against turning and re-choosing strings) is printed by the same script without a bar.
+
 ## How often the development set was looked at
-Ten development molecules (20 cases) were scored: headroom and angle-fix tables (1 look), classical arms (3), the first model `run6` (3 scores), the stepper seed 0
-(6 scores), rival checks (2 partial). The stepper recipe was not changed after its first score; its development scores were used to decide to register it. So the development gains are
-optimistic, and only the locked numbers count.
+Ten development molecules (20 cases) were scored many times: headroom, angle-fix, dipole and localisation tables (about 5 looks), classical arms (3), the first model `run6` (4 scores),
+the first stepper `s1` (6 scores), a rival check that led to dropping `s1` (1), and the registered recipe `s2` during seed 0 (6 scores), seeds 1 and 2 (6 each). The rival check changed the recipe: the
+first stepper led the tuned rival by only 0.1 to 0.4 mHa, so the second one was built on top of that rival. Two runs of the first stepper (seeds 1 and 2) crashed on GPU memory and were abandoned
+with that recipe. Development gains are therefore optimistic, and only the locked numbers count.
+
+## Cost
+RunPod RTX 5090 at $1.39 per hour. If the balance cannot cover the locked run and its backup, nothing is started.
