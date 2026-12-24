@@ -58,18 +58,19 @@
     <h2>Test 5: natural orbitals built from the samples</h2>
     <p class="muted">Grow 80 strings from the samples with PT2, take the natural orbitals of that subspace, rotate the circuit and draw 10,000 fresh shots in the new basis (a second circuit run), then select again. The control repeats the whole pipeline with no rotation, so it has the same 20,000 shots and the same cost. Every stage is charged. Confirmatory set, run once from a frozen commit: six new N₂/cc-pVDZ bond lengths (1.22 to 3.20 Å) and zero-shot HF and CO, five independent draws each, 5% bit-flip readout noise. Errors are against full CI in the same 12-orbital active space; "chemical accuracy" (1.6 mHa) means agreement with that reference, not experiment.</p>
     <figure class="panel"><figcaption><span>Error per new N₂ bond length</span><span class="hint">confirmatory run, mean and min to max over 5 draws</span></figcaption><img src="phase5_n2.png" alt="Error per N2 bond at 80 and 240 strings: natural-orbital methods sit below PT2 growth at every bond; the no-rotation control lies on the canonical curve." style="width:100%;height:auto"></figure>
-    <p class="finding">Natural orbitals plus heat-bath selection with an ASCI step reached 1.146 mHa against PT2 growth's 1.479 mHa at 240 strings, with 22% of the lookups and 0.77 of the wall time. It passed the pre-registered test on 6/6, 6/6 and 5/6 bonds at 80, 160 and 240 strings (mean paired gain at 240: +0.333 mHa, 95% interval +0.198 to +0.457).</p>
+    <p class="finding">Natural orbitals plus heat-bath selection with an ASCI step reached 1.169 mHa against PT2 growth's 1.502 mHa at 240 strings, with 22% of the lookups and 0.77 of the wall time. It passed the pre-registered test on 6/6, 6/6 and 5/6 bonds at 80, 160 and 240 strings (mean paired gain at 240: +0.333 mHa, 95% interval +0.198 to +0.457).</p>
+    <p class="muted"><strong>Correction, 24 December 2026.</strong> The exact reference for N₂ at 3.20 Å was 0.137 mHa too high. Errors at that bond are now 0.137 mHa larger and six-bond N₂ means 0.023 mHa larger, for every method. Gains, pass counts, lookups and times do not change. At stretched bonds these small subspaces also mix spin states: at a 2.70 Å development bond the 240-string solutions had ⟨S²⟩ between 1.9 and 2.9 instead of 0.</p>
     <div class="grid two">
       <div><table class="ledger num"><caption>N₂, 6 new bonds × 5 draws, mean error (mHa) by strings kept</caption><thead><tr><th>Method</th><th>80</th><th>160</th><th>240</th><th>lookups at 240</th><th>seconds at 240</th></tr></thead><tbody>
-<tr><td>Plain SQD</td><td>20.607</td><td>10.138</td><td>7.150</td><td>0</td><td>13.2</td></tr>
-<tr><td>PT2 growth</td><td>11.250</td><td>3.982</td><td>1.479</td><td>12.55M</td><td>31.6</td></tr>
-<tr><td>Heat-bath growth</td><td>13.921</td><td>4.815</td><td>2.435</td><td>319k</td><td>16.4</td></tr>
-<tr><td>Heat-bath + ASCI</td><td>10.162</td><td>3.653</td><td>1.481</td><td>2.31M</td><td>24.1</td></tr>
-<tr><td>Attain (hybrid)</td><td>9.880</td><td>3.595</td><td>1.487</td><td>24.05M</td><td>103.5</td></tr>
-<tr><td>Control (no rotation) + heat-bath + ASCI</td><td>10.170</td><td>3.652</td><td>1.481</td><td>2.37M</td><td>23.1</td></tr>
-<tr><td>Natural orbitals + heat-bath</td><td>12.132</td><td>3.601</td><td>1.593</td><td>383k</td><td>18.6</td></tr>
-<tr><td>Natural orbitals + PT2</td><td>9.309</td><td>2.910</td><td>1.159</td><td>15.05M</td><td>35.2</td></tr>
-<tr class="hl"><td>Natural orbitals + heat-bath + ASCI</td><td>8.133</td><td>2.631</td><td>1.146</td><td>2.81M</td><td>24.4</td></tr>
+<tr><td>Plain SQD</td><td>20.630</td><td>10.161</td><td>7.173</td><td>0</td><td>13.2</td></tr>
+<tr><td>PT2 growth</td><td>11.273</td><td>4.005</td><td>1.502</td><td>12.55M</td><td>31.6</td></tr>
+<tr><td>Heat-bath growth</td><td>13.944</td><td>4.838</td><td>2.458</td><td>319k</td><td>16.4</td></tr>
+<tr><td>Heat-bath + ASCI</td><td>10.185</td><td>3.676</td><td>1.504</td><td>2.31M</td><td>24.1</td></tr>
+<tr><td>Attain (hybrid)</td><td>9.903</td><td>3.618</td><td>1.510</td><td>24.05M</td><td>103.5</td></tr>
+<tr><td>Control (no rotation) + heat-bath + ASCI</td><td>10.193</td><td>3.675</td><td>1.504</td><td>2.37M</td><td>23.1</td></tr>
+<tr><td>Natural orbitals + heat-bath</td><td>12.155</td><td>3.624</td><td>1.616</td><td>383k</td><td>18.6</td></tr>
+<tr><td>Natural orbitals + PT2</td><td>9.332</td><td>2.933</td><td>1.181</td><td>15.05M</td><td>35.2</td></tr>
+<tr class="hl"><td>Natural orbitals + heat-bath + ASCI</td><td>8.156</td><td>2.654</td><td>1.169</td><td>2.81M</td><td>24.4</td></tr>
 </tbody></table></div>
       <div><table class="ledger num"><caption>HF and CO, never seen before the run (6 geometries × 5 draws)</caption><thead><tr><th>Method</th><th>80</th><th>160</th><th>240</th><th>lookups at 240</th><th>seconds at 240</th></tr></thead><tbody>
 <tr><td>PT2 growth</td><td>4.112</td><td>0.796</td><td>0.221</td><td>8.72M</td><td>17.0</td></tr>
@@ -89,7 +90,7 @@
 <tr><td>1.82</td><td>1.904</td><td>1.428</td><td>1.371 to 1.611</td><td>1.663</td></tr>
 <tr><td>2.12</td><td>2.853</td><td>2.466</td><td>2.350 to 2.666</td><td>2.366</td></tr>
 <tr><td>2.48</td><td>2.600</td><td>2.081</td><td>2.030 to 2.258</td><td>2.457</td></tr>
-<tr><td>3.20</td><td>0.221</td><td>0.031</td><td>0.029 to 0.034</td><td>0.090</td></tr>
+<tr><td>3.20</td><td>0.358</td><td>0.168</td><td>0.166 to 0.171</td><td>0.227</td></tr>
       </tbody></table>
     <h3>What failed</h3>
     <ul class="muted">
