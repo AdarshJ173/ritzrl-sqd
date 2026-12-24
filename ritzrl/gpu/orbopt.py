@@ -58,7 +58,7 @@ def optimise(H, e, C, idx, steps=40, mem=8, tol=2e-6, cost=None, max_kappa=0.3, 
             break
         g_new = E.orb_grad(H2, C2, idx)[iu[0], iu[1]]
         s, y = t * step, g_new - g
-        if s @ y > 1e-10:
+        if mem and s @ y > 1e-10:
             S.append(s); Yv.append(y); S, Yv = S[-mem:], Yv[-mem:]
         de = e - e2; H, e, C, g, U = H2, e2, C2, g_new, U @ R; trace.append(e)
         if exact:
