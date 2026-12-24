@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-24",
+  "what": "The active-space FCI energy stored for N2 at 3.20 A had converged to a state 0.137 mHa above the ground state.",
+  "stored_hartree": -108.779416192,
+  "corrected_hartree": -108.779553152,
+  "how_found": "three-root FCI at conv_tol 1e-12 (research/phase6_log.md, 16:10)",
+  "add_mha": {"N2 3.2": 0.137},
+  "effect": "every method's error at 3.20 A rises by 0.137 mHa and every six-bond N2 mean by 0.023 mHa; paired gains, wins, lookups and times do not change",
+  "raw_files": "left exactly as the run wrote them"
+}

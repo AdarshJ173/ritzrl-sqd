@@ -6,7 +6,8 @@ docs/benchmarks/index.html. Every number shown is computed here from those two f
 Usage: python scripts/build_phase45_site.py"""
 import json, re, statistics as st, shutil, subprocess, os
 
-C = json.load(open("results/v5/metrics/confirm_summary.json"))
+from reference_correction import corrected
+C = corrected(json.load(open("results/v5/metrics/confirm_summary.json")))
 G = C["geometries"]
 N2 = [g for g in G if g["mol"] == "N2"]
 ZS = [g for g in G if g["mol"] != "N2"]
@@ -107,6 +108,7 @@ block = f"""<!--P45-->
     <p class="muted">Grow 80 strings from the samples with PT2, take the natural orbitals of that subspace, rotate the circuit and draw 10,000 fresh shots in the new basis (a second circuit run), then select again. The control repeats the whole pipeline with no rotation, so it has the same 20,000 shots and the same cost. Every stage is charged. Confirmatory set, run once from a frozen commit: six new N₂/cc-pVDZ bond lengths (1.22 to 3.20 Å) and zero-shot HF and CO, five independent draws each, 5% bit-flip readout noise. Errors are against full CI in the same 12-orbital active space; "chemical accuracy" (1.6 mHa) means agreement with that reference, not experiment.</p>
     <figure class="panel"><figcaption><span>Error per new N₂ bond length</span><span class="hint">confirmatory run, mean and min to max over 5 draws</span></figcaption><img src="phase5_n2.png" alt="Error per N2 bond at 80 and 240 strings: natural-orbital methods sit below PT2 growth at every bond; the no-rotation control lies on the canonical curve." style="width:100%;height:auto"></figure>
     <p class="finding">Natural orbitals plus heat-bath selection with an ASCI step reached {f(no['240'])} mHa against PT2 growth's {f(pt['240'])} mHa at 240 strings, with {pct:.0f}% of the lookups and {wr:.2f} of the wall time. It passed the pre-registered test on {v['80']['passing']}, {v['160']['passing']} and {v['240']['passing']} bonds at 80, 160 and 240 strings (mean paired gain at 240: +{v['240']['gain']:.3f} mHa, 95% interval +{v['240']['lo']:.3f} to +{v['240']['hi']:.3f}).</p>
+    <p class="muted"><strong>Correction, 24 December 2026.</strong> The exact reference for N₂ at 3.20 Å was 0.137 mHa too high. Errors at that bond are now 0.137 mHa larger and six-bond N₂ means 0.023 mHa larger, for every method. Gains, pass counts, lookups and times do not change. At stretched bonds these small subspaces also mix spin states: at a 2.70 Å development bond the 240-string solutions had ⟨S²⟩ between 1.9 and 2.9 instead of 0.</p>
     <div class="grid two">
       <div>{mtable(n2, ["sqd", "pt2", "hb", "hb+asci", "attain", "control+hb+asci", "natorb+hb", "natorb+pt2", "natorb+hb+asci"], "N₂, 6 new bonds × 5 draws, mean error (mHa) by strings kept")}</div>
       <div>{mtable(zs, ["pt2", "hb", "hb+asci", "control+hb+asci", "natorb+hb", "natorb+pt2", "natorb+hb+asci"], "HF and CO, never seen before the run (6 geometries × 5 draws)")}</div>

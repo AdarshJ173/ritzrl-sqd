@@ -14,7 +14,8 @@ import numpy as np
 C = dict(pt="#0072B2", hb="#E69F00", rl="#CC3311", gr="#777777", ok="#009E73")
 plt.rcParams.update({"font.size": 7.5, "font.family": "serif", "axes.spines.top": False,
                      "axes.spines.right": False, "pdf.fonttype": 42})
-d = json.load(open("results/v5/metrics/confirm_summary.json"))
+from reference_correction import corrected
+d = corrected(json.load(open("results/v5/metrics/confirm_summary.json")))
 out = sys.argv[1]
 
 

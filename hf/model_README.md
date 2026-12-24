@@ -85,7 +85,7 @@ instead. On real IBM ibm_fez samples (Test 4), fixed-size refinement rules
 beat PT2 growth only at 80 strings, never at 160 or 240. The rule that did
 pass (Test 5) changes the orbital basis rather than the ranking: natural
 orbitals built from the samples, a fresh draw in that basis, then heat-bath
-selection with an ASCI step reached 1.146 mHa against PT2 growth's 1.479 on six
+selection with an ASCI step reached 1.169 mHa against PT2 growth's 1.502 on six
 new N2 bonds at 240 strings, with 22% of the lookups. That result needs no
 learned model. Details are in the dataset card and on the benchmarks page.
 
