@@ -16,14 +16,14 @@ model = lambda r, m: np.mean([rel(r, f"ritzrl{j}:{m}") for j in range(3)])  # no
 riv = sorted({k.split(":")[0] for k in T[0]["e"] if k.endswith(":3") and not k.startswith("ritzrl")})
 mean = {k: [np.mean([rel(r, f"{k}:{m}") for r in T]) for m in M] for k in riv}
 best = {m: min(riv, key=lambda k: mean[k][M.index(m)]) for m in M}
-fig, ax = plt.subplots(1, 2, figsize=(3.5, 1.9))
+fig, ax = plt.subplots(1, 2, figsize=(3.5, 2.0))
 ax[0].fill_between(M, [min(mean[k][i] for k in riv) for i in range(4)], [max(mean[k][i] for k in riv) for i in range(4)], color=C["gr"], alpha=0.25, lw=0, label="7 classical optimisers")
 ax[0].plot(M, [np.mean([model(r, m) for r in T]) for m in M], "D-", color=C["rl"], ms=3, lw=1.2, label="frozen model")
 long = np.mean([rel(r, "lbfgs01:60") for r in T]); ax[0].axhline(long, color=C["pt"], ls=":", lw=1, label="L-BFGS, up to 60")
-ax[0].set_xlabel("extra solves"); ax[0].set_ylabel("mean energy (mHa)"); ax[0].set_xticks(M)
+ax[0].set_xlabel("extra solves"); ax[0].set_ylabel("mean energy (mHa)"); ax[0].set_xticks(M); ax[0].set_ylim(-1.6, 0.35)
 for m, col, mk in ((3, C["rl"], "o"), (6, C["hb"], "s")):
     d = np.sort([model(r, m) - rel(r, f"{best[m]}:{m}") for r in T]); ax[1].plot(range(1, len(d) + 1), d, mk, ms=2, color=col, label=f"{m} extra solves")
 ax[1].axhline(0, color="k", lw=0.6); ax[1].set_xlabel("case, sorted"); ax[1].set_ylabel("model $-$ rival (mHa)")
 for a in ax:
-    a.legend(fontsize=5.8, frameon=False, loc="upper right" if a is ax[0] else "lower right")
-fig.tight_layout(pad=0.4, w_pad=0.8); fig.savefig(f"{sys.argv[1]}/phase9.pdf"); print("best rivals", best)
+    a.legend(fontsize=5.8, frameon=False, loc="upper right" if a is ax[0] else "lower right", borderaxespad=0.1)
+fig.tight_layout(pad=0.4, w_pad=0.8); fig.savefig(f"{sys.argv[1]}/phase9.pdf", bbox_inches="tight", pad_inches=0.02); print("best rivals", best)
