@@ -96,7 +96,7 @@ class Ham:
             Hs[T.sx, T.sy] = T.ss * (h1[T.sp, T.sq] + (G[T.sp, T.sq] * T.occ[T.sy]).sum(1))
             Hs[T.dx, T.dy] = T.ds * (h2[T.dp1, T.dq1, T.dp2, T.dq2] - h2[T.dp1, T.dq2, T.dp2, T.dq1])
             d = T.occ @ h1.diagonal() + 0.5 * ((T.occ @ (J - K)) * T.occ).sum(1)
-            Hs[range(T.N), range(T.N)] = d
+            ii = torch.arange(T.N, device=self.dev); Hs[ii, ii] = d
             V = h2[T.pp, T.pq][:, T.pp, T.pq]
             hd = d[:, None] + d[None, :] + T.occ @ J @ T.occ.T
             self._full = (Hs, V, hd)
