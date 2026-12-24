@@ -22,9 +22,24 @@ MOLS = {
 }
 
 
+MOLS.update({
+    "NO+": (lambda r: f"N 0 0 0; O 0 0 {r}", 10, 1),
+    "CH4": (lambda r: f"C 0 0 0; H {.57735*r} {.57735*r} {.57735*r}; H {-.57735*r} {-.57735*r} {.57735*r};"
+                      f" H {-.57735*r} {.57735*r} {-.57735*r}; H {.57735*r} {-.57735*r} {-.57735*r}", 8),
+    "BH3": (lambda r: f"B 0 0 0; H {r} 0 0; H {-.5*r} {.8660254*r} 0; H {-.5*r} {-.8660254*r} 0", 6),
+    "OH-": (lambda r: f"O 0 0 0; H 0 0 {r}", 8, -1),
+    "BeH2": (lambda r: f"Be 0 0 0; H 0 0 {r}; H 0 0 {-r}", 4),
+    # validation (never trained on, used to pick the training recipe)
+    "F2": (lambda r: f"F 0 0 0; F 0 0 {r}", 14),
+    "CN-": (lambda r: f"C 0 0 0; N 0 0 {r}", 10, -1),
+})
+# Molecules set aside for the locked test. They have no entry here on purpose, so development code cannot build them:
+# H2O, HCN, C2H2, H2CO, BF.
+
+
 def build(name, r, norb, basis="cc-pvdz"):
-    geo, ne = MOLS[name]
-    mol = gto.M(atom=geo(r), basis=basis, verbose=0, symmetry=False)
+    geo, ne, *q = MOLS[name]
+    mol = gto.M(atom=geo(r), basis=basis, charge=q[0] if q else 0, verbose=0, symmetry=False)
     mf = scf.RHF(mol); mf.conv_tol = 1e-11; mf.run()
     if not mf.converged:
         mf = scf.newton(mf).run()

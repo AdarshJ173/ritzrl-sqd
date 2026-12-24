@@ -1,0 +1,100 @@
+"""RitzRL frame policy: a small network that turns the orbitals before strings are picked.
+
+One step at a fixed cheap budget:
+  1. grow K0 strings with heat-bath + ASCI in the current orbitals and solve,
+  2. go to the natural orbitals of that solution,
+  3. rotate further by exp(kappa), kappa_pq = sum_k phi_k(inv_pq) o_k,pq - (p <-> q).
+o_k are pair quantities that change sign with either orbital (Fock and gradient elements, (pq|pp) integrals, ...), inv
+are sign-free numbers, so the output is well defined whatever signs the orbitals carry, and it applies to any number
+of orbitals. The last layer starts at zero: step 0 of training IS natural orbitals + heat-bath + ASCI.
+"""
+from __future__ import annotations
+
+import torch
+from torch import nn
+
+from . import engine as E
+
+N_ODD, N_INV = 10, 14
+
+
+def no_frame(H, C, idx):
+    """Rotate H to the natural orbitals of (C, idx). Returns (H_no, occupations, gradient matrix in the new frame, U)."""
+    g1, _, _ = E.rdms(H, C, idx)
+    A = E.orb_grad(H, C, idx)
+    n, U = torch.linalg.eigh(g1); n, U = n.flip(0), U.flip(1)
+    return H.rotated(U), n, U.T @ A @ U, U
+
+
+def features(H, n, A):
+    """(odd [N_ODD, p, q], inv [p, q, N_INV]) in the frame of H, with occupations n and orbital gradient A."""
+    h2 = H.h2; N = len(n)
+    J = torch.einsum("pqrr->pqr", h2); Kx = torch.einsum("prqr->pqr", h2)
+    F = H.h1 + J @ n - 0.5 * Kx @ n
+    f = F.diagonal()
+    pp = torch.einsum("pqpp->pq", h2); qq = pp.T
+    hole = 2 - n; ent = n * hole
+    gap = (f[None, :] - f[:, None]).abs()
+    d = gap + 0.2
+    off = 1 - torch.eye(N, dtype=E.DT, device=n.device)
+    raw = [A / d, F / d, pp / d, qq / d, (J @ ent) / d, (Kx @ ent) / d, A, F, pp, qq]
+    odd = torch.stack(raw) * off
+    Jd = torch.einsum("ppqq->pq", h2); Kd = torch.einsum("pqpq->pq", h2)
+    ex = lambda v: v[:, None].expand(N, N)  # noqa: E731
+    lg = lambda v: torch.log10(v.abs() + 1e-6) / 3 + 1  # noqa: E731
+    inv = torch.stack([ex(n) - 1, ex(n).T - 1, lg(ex(ent)), lg(ex(ent).T), ex(f) / 2, ex(f).T / 2, torch.log(d),
+                       Jd - 0.5, Kd * 5, lg(A), lg(F * off), lg(pp * off), lg(qq * off),
+                       torch.full((N, N), float(N) / 16, dtype=E.DT, device=n.device)], -1)
+    return odd, inv
+
+
+class FramePolicy(nn.Module):
+    def __init__(self, hidden=48, cap=0.5):
+        super().__init__()
+        self.net = nn.Sequential(nn.Linear(N_INV, hidden), nn.SiLU(), nn.Linear(hidden, hidden), nn.SiLU(),
+                                 nn.Linear(hidden, N_ODD)).double()
+        nn.init.zeros_(self.net[-1].weight); nn.init.zeros_(self.net[-1].bias)
+        self.cap = cap
+
+    def forward(self, odd, inv):
+        k = (self.net(inv).permute(2, 0, 1) * odd).sum(0)
+        k = k - k.T
+        return self.cap * torch.tanh(k / self.cap)
+
+
+def rotate_diff(h1, h2, U):
+    h1 = U.T @ h1 @ U
+    for _ in range(4):  # rotate one index at a time and cycle
+        h2 = torch.einsum("pqrs,pi->qrsi", h2, U)
+    return h1, h2
+
+
+def final_energy(H, K, rule="hb", cost=None):
+    out, c = E.grow(H, [K], rule=rule, asci=True)
+    if cost is not None:
+        for k in c:
+            cost[k] = cost.get(k, 0) + c[k]
+    return out[K]
+
+
+def reward_loss(H_no, kappa, K):
+    """Energy at K strings in the frame exp(kappa), with its exact gradient in kappa (strings and vector relaxed,
+    Hellmann-Feynman). Returns (differentiable energy in Ha, (H, e, C, idx) reached)."""
+    U = torch.linalg.matrix_exp(kappa)
+    HR = H_no.rotated(U.detach())
+    e, C, idx = final_energy(HR, K)
+    h1, h2 = rotate_diff(H_no.h1, H_no.h2, U)
+    return E.ritz_energy(h1, h2, H_no.T, idx, C), (HR, e, C, idx)
+
+
+@torch.no_grad()
+def apply(policy, H, K0, steps, cost=None):
+    """Frozen use: `steps` rounds of seed solve + rotation. policy None = plain iterated natural orbitals."""
+    for _ in range(steps):
+        e, C, idx = final_energy(H, K0, cost=cost)
+        with torch.enable_grad():
+            Hn, n, A, _ = no_frame(H, C, idx)
+        if policy is not None:
+            k = policy(*features(Hn, n, A)); Hn = Hn.rotated(torch.linalg.matrix_exp(k))
+        H = Hn
+    return H
