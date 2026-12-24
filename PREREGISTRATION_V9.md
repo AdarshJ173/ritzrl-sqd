@@ -1,6 +1,6 @@
 # Pre-registration, Phase 9: one frozen, energy-trained model on molecules it never saw
 
-Written 2026-12-24 while no Hamiltonian or energy of any locked molecule had been computed by any code in this repository.
+Written 2026-12-24, sealed by the commit that adds the weight checksums, while no Hamiltonian or energy of any locked molecule had been computed by any code in this repository.
 
 ## Question (from PREREGISTRATION.md, 17 December)
 Can one small model, trained with an energy reward, be reused frozen on systems it never saw and give better configurations for
@@ -15,7 +15,8 @@ once and re-solves once on the same strings. The tuned L-BFGS turn is one of its
 whatever separates it from the rival was learned. Reward: the Ritz energy after each step, whose exact gradient is used. No reference energies enter training.
 Training: `scripts/v10_train.py --minutes 7 --procs 14 --M 5 --per 2 --eval_every 90 --hidden 64 --seed S`, S = 0, 1, 2, on 39 public W4-11 molecules at 6 scales with 12 and 14 orbitals.
 All three seeds are evaluated and none is dropped. The final weights are used, never a best checkpoint. Their sha256 are in the table below, committed before the locked Hamiltonians are built.
-A seed is rerun, with the same number, only if the process crashes.
+A seed is rerun, with the same number, only if the process crashes; none did. Seed 0 was trained at commit f1f28b4, seeds 1 and 2 at 3b3ef31 or later;
+the commits between changed only comparison code and memory use, not the training step.
 
 SHA_TABLE
 
