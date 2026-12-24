@@ -36,6 +36,10 @@ separate string-ranking head is planned, with an ablation (frame only, strings o
 - 2612.29406 and 2612.12997 optimise orbitals for selected CI / SQD separately for each molecule. No learned model.
 - 2611.16080 (TGen-SQD) transfers a frozen string generator across H10 bond lengths, trained by likelihood.
 - 2605.10348, 2606.24332, 2607.20585 train a determinant selector again for each system (or each iteration).
+- 2612.38221 (PS-SCI, 23 December 2026) selects the half-strings of an SQD product space classically, by perturbative pair weights with an accept-only-if-lower
+  rule, and beats published SQD on N2, coronene and iron-sulfur clusters. Same subspace shape as here, much larger systems, fixed orbitals, nothing learned.
+  It is the strongest published string-selection reference and has not been run in this project. It works on the strings and this model on the orbitals, so the two could be combined.
+- 2611.05941 samples a quantum state in several rotated orbital frames, natural orbitals of the state or of its residual. Frames are built per state; no model is trained across molecules.
 - Not found so far: one frozen model, trained on energy across molecules, that supplies the orbital frame for selected CI
   or SQD on unseen molecules. That is a search result, not proof that none exists.
 
