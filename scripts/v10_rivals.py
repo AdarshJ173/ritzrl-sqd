@@ -10,13 +10,13 @@ from ritzrl.gpu import engine as E, frame as F, orbopt
 ap = argparse.ArgumentParser(); ap.add_argument("--data", required=True); ap.add_argument("--out", required=True)
 ap.add_argument("--M", type=int, nargs="+", default=[1, 2, 3, 6]); ap.add_argument("--every", type=int, default=1)
 ap.add_argument("--floors", type=float, nargs="+", default=[0.003, 0.01, 0.03, 0.1, 0.2]); ap.add_argument("--caps", type=float, nargs="+", default=[0.1, 0.3])
-ap.add_argument("--only", nargs="+"); ap.add_argument("--pool", type=int, default=0); ap.add_argument("--top", type=int, default=99); a = ap.parse_args()
+ap.add_argument("--offset", type=int, default=0); ap.add_argument("--only", nargs="+", help="e.g. lbfgs:0.01:0.3"); ap.add_argument("--pool", type=int, default=0); ap.add_argument("--top", type=int, default=99); a = ap.parse_args()
 SET = [("lbfgs", dict(floor=f, max_kappa=c)) for f in a.floors for c in a.caps] + [("newton", dict(floor=f, exact=True, max_kappa=c, mem=0)) for f in a.floors for c in a.caps] \
     + [("newton+bfgs", dict(floor=f, exact=True, max_kappa=c)) for f in a.floors for c in a.caps]
 if a.only:
-    SET = [(k, v) for k, v in SET if f"{k} f={v['floor']} c={v['max_kappa']}" in a.only]
+    SET = [(k, dict(floor=float(f), max_kappa=float(c), **({} if k == "lbfgs" else dict(exact=True)), **(dict(mem=0) if k == "newton" else {}))) for k, f, c in (x.split(":") for x in a.only)]
 rows = []
-for d in pickle.load(open(a.data, "rb"))[:: a.every]:
+for d in pickle.load(open(a.data, "rb"))[a.offset :: a.every]:
     H = F.apply(None, E.Ham(d["h1"], d["h2"], d["nel"], "cuda", d["ecore"], d["x"]), 80, 1); e, C, idx = F.final_energy(H, 80)
     r = dict(mol=d["name"], scale=d["scale"], norb=d["norb"], no=e, sec={})
     for m in a.M:
