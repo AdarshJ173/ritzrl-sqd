@@ -1,0 +1,1 @@
+{"max_energy_or_loss_difference_mha": 2.8421709430404007e-11, "max_relative_gradient_difference": 0.0, "ms_per_step": {"old": 82.9, "new": 59.2}, "speedup": 1.4}

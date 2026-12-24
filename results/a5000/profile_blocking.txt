@@ -1,0 +1,28 @@
+{"blocking": true, "ms_wall_per_step": 86.41, "ms_cpu_per_step": 80.31, "norb": [12, 14]}
+{"ms_gpu_kernels_per_step": 51.75, "gpu_calls_per_step": 1744, "waits_per_step": 27}
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       20    0.018    0.001   11.337    0.567 /root/w/repo/scripts/profile_step.py:22(episode)
+      100    0.025    0.000    8.665    0.087 /root/w/repo/ritzrl/gpu/stepper.py:92(step)
+      120    0.110    0.001    3.759    0.031 /root/w/repo/ritzrl/gpu/stepper.py:24(__init__)
+      340    0.004    0.000    3.564    0.010 /usr/local/lib/python3.12/dist-packages/torch/autograd/graph.py:820(_engine_run_back
+      340    3.559    0.010    3.559    0.010 {method 'run_backward' of 'torch._C._EngineBase' objects}
+  200/100    1.135    0.006    3.307    0.033 /root/w/repo/ritzrl/gpu/engine.py:135(solve)
+      240    0.070    0.000    3.263    0.014 /root/w/repo/ritzrl/gpu/engine.py:311(rdms)
+      340    1.649    0.005    2.291    0.007 /root/w/repo/ritzrl/gpu/engine.py:289(ritz_energy)
+      100    0.002    0.000    2.005    0.020 /usr/local/lib/python3.12/dist-packages/torch/_tensor.py:592(backward)
+      100    0.003    0.000    2.002    0.020 /usr/local/lib/python3.12/dist-packages/torch/autograd/__init__.py:243(backward)
+      120    0.049    0.000    1.757    0.015 /root/w/repo/ritzrl/gpu/engine.py:319(orb_grad)
+      240    0.010    0.000    1.611    0.007 /usr/local/lib/python3.12/dist-packages/torch/autograd/__init__.py:365(grad)
+      100    0.267    0.003    0.819    0.008 /root/w/repo/ritzrl/gpu/stepper.py:50(features)
+     4503    0.100    0.000    0.711    0.000 /usr/local/lib/python3.12/dist-packages/torch/functional.py:225(einsum)
+      540    0.373    0.001    0.597    0.001 /root/w/repo/ritzrl/gpu/engine.py:117(e_tensor)
+     4503    0.580    0.000    0.580    0.000 {built-in method torch.einsum}
+      763    0.196    0.000    0.524    0.001 /root/w/repo/ritzrl/gpu/engine.py:128(_sigma)
+      863    0.513    0.001    0.513    0.001 {method 'cpu' of 'torch._C.TensorBase' objects}
+ 2300/100    0.010    0.000    0.313    0.003 /usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py:1769(_wrapped_cal
+ 2300/100    0.012    0.000    0.312    0.003 /usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py:1777(_call_impl)
+      100    0.051    0.001    0.310    0.003 /root/w/repo/ritzrl/gpu/stepper.py:83(forward)
+     1500    0.170    0.000    0.270    0.000 /root/w/repo/ritzrl/gpu/stepper.py:62(<lambda>)
+
+
