@@ -21,21 +21,23 @@ Raw JSON and the built data: HF dataset AAJ007/ritzrl-sqd-benchmarks (results/v5
   against 10,000 for the canonical rows. The control repeats the whole pipeline with no rotation, so
   any gain from the extra shots or the restart shows up there.
 
+**Correction, 24 December 2026.** The exact reference energy we used for N2 at 3.20 Å was 0.137 mHa too high, so every method's error at that bond was understated by 0.137 mHa and every six-bond N2 mean by 0.023 mHa. The numbers here are corrected. Paired gains, pass counts, lookups and times do not change, because every method shared the reference. Also not said before: at stretched bonds these small subspaces mix spin states. On a 2.70 Å development bond the 240-string solutions had ⟨S²⟩ between 1.9 and 2.9, where a pure singlet has 0, so part of the apparent accuracy at long bonds comes from spin contamination. Raw files are unchanged; the correction is in results/v5/metrics/reference_correction.json. Checking every stored reference again found the same problem at two bonds of the first study: N₂ at 2.80 Å (0.095 mHa) and 3.00 Å (0.247 mHa). Every method's error in those two rows is understated by that amount. No pass or fail verdict uses them, since the held-out bonds stop at 2.40 Å; the raw tables are left as they were. The 16-orbital N₂ references were not part of this check. For C₂H₄ at 90° the lowest state is a triplet, so that reference is the lowest energy of any spin. Audit: results/audit/references.json.
+
 ## N2, 6 new bonds (1.22, 1.52, 1.82, 2.12, 2.48, 3.20 Å) x 5 draws
 
 | Method | 80 strings | 160 | 240 | lookups at 240 | wall s at 240 |
 |---|---|---|---|---|---|
-| plain SQD | 20.607 | 10.138 | 7.150 | 0 | - |
-| PT2 growth | 11.250 | 3.982 | 1.479 | 12,545,280 | 31.6 |
-| heat-bath growth | 13.921 | 4.815 | 2.435 | 319,200 | 16.4 |
-| heat-bath + ASCI | - | - | 1.481 | 2,305,536 | 24.1 |
-| attain (hybrid) | 9.880 | 3.595 | 1.487 | 24.0M | 103.5 |
-| control + PT2 (20k shots, no rotation) | - | - | 1.479 | 15,054,336 | 32.0 |
-| natorb + PT2 (hybrid) | 9.309 | 2.910 | 1.158 | 15,054,336 | 35.2 |
-| control + heat-bath | - | - | 2.435 | 383,040 | 17.3 |
-| natorb + heat-bath | - | - | 1.593 | 383,040 | 18.6 |
-| control + heat-bath + ASCI | - | - | 1.481 | 2,369,376 | 23.1 |
-| natorb + heat-bath + ASCI (PT2-free) | 8.133 | 2.631 | 1.146 | 2,808,461 | 24.4 |
+| plain SQD | 20.630 | 10.161 | 7.173 | 0 | - |
+| PT2 growth | 11.273 | 4.005 | 1.502 | 12,545,280 | 31.6 |
+| heat-bath growth | 13.944 | 4.838 | 2.458 | 319,200 | 16.4 |
+| heat-bath + ASCI | - | - | 1.504 | 2,305,536 | 24.1 |
+| attain (hybrid) | 9.903 | 3.618 | 1.510 | 24.0M | 103.5 |
+| control + PT2 (20k shots, no rotation) | - | - | 1.502 | 15,054,336 | 32.0 |
+| natorb + PT2 (hybrid) | 9.332 | 2.933 | 1.181 | 15,054,336 | 35.2 |
+| control + heat-bath | - | - | 2.458 | 383,040 | 17.3 |
+| natorb + heat-bath | - | - | 1.616 | 383,040 | 18.6 |
+| control + heat-bath + ASCI | - | - | 1.504 | 2,369,376 | 23.1 |
+| natorb + heat-bath + ASCI (PT2-free) | 8.156 | 2.654 | 1.169 | 2,808,461 | 24.4 |
 
 Mean error in mHa, averaged over 6 bonds x 5 draws. "-" means not reported at that budget.
 
@@ -48,7 +50,7 @@ Per bond at 240 strings (mean of 5 draws, mHa):
 | 1.82 | 1.904 | 1.428 | 12.5M / 2.77M | 31.5 / 26.5 |
 | 2.12 | 2.853 | 2.466 | 12.5M / 4.15M | 39.5 / 31.3 |
 | 2.48 | 2.600 | 2.081 | 12.5M / 3.02M | 45.0 / 25.3 |
-| 3.20 | 0.221 | 0.031 | 12.5M / 2.26M | 30.1 / 22.7 |
+| 3.20 | 0.358 | 0.168 | 12.5M / 2.26M | 30.1 / 22.7 |
 
 ## Scoreboard (pre-registered rules, each judged on its own)
 
@@ -59,7 +61,7 @@ Per bond at 240 strings (mean of 5 draws, mHa):
 | T1 at 240 | natorb+HB+ASCI | 5/6, +0.333 [+0.198, +0.457]; 1.22 Å gains only +0.073 | PASS |
 | T1 | natorb+PT2 (hybrid) | 6/6, 6/6, 5/6 at 80/160/240 | PASS |
 | T1 | attain (hybrid, Track C) | 5/6 at 80; 2/6 at 160; 0/6 at 240 (-0.008) | PASS at 80, FAIL at 160 and 240 |
-| Stretch | natorb+HB+ASCI mean at 240 <= 1.60 mHa | 1.146 | PASS |
+| Stretch | natorb+HB+ASCI mean at 240 <= 1.60 mHa | 1.169 | PASS |
 | T3 | natorb+HB: <= 5% of PT2 lookups, within 0.2 mHa | 3.05% of lookups, +0.114 mHa | PASS |
 | T3 | heat-bath alone | 2.54% of lookups, +0.956 mHa | FAIL |
 | T4 | natorb+HB: <= 0.5x PT2 wall, within 0.1 mHa, >= 4/6 | 1/6 (ratios 0.40x-0.80x) | FAIL |

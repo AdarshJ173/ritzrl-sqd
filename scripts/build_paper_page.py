@@ -28,7 +28,7 @@ title = plain(re.search(r"\\title\{(.*?)\}\n", tex, re.S)[1].replace("\\\\", " "
 abstract = plain(re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex, re.S)[1])
 bib = f"""@misc{{adarshj2026ritzrl,
   title  = {{{title}}},
-  author = {{{{AdarshJ173}}}},
+  author = {{Jagannath, A. Adarsh and Singh, Prashlesh Pratap and Mule, Rushikesh Amol}},
   year   = {{2026}},
   note   = {{Pre-registered benchmark; code, data and weights released}},
   url    = {{{SITE}paper/}},
@@ -49,7 +49,7 @@ open(f"{out}/ritzrl-sqd.bib", "w").write(bib + "\n")
 fig_html = "\n".join(f'<figure class="pfig"><img src="{n}.png" alt="{html.escape(c)}" loading="lazy"><figcaption>{html.escape(c)}</figcaption></figure>'
                      for n, c in figs)
 ld = {"@context": "https://schema.org", "@type": "ScholarlyArticle", "headline": title, "name": title,
-      "abstract": abstract, "author": {"@type": "Person", "name": "AdarshJ173", "url": "https://github.com/AdarshJ173"}, "datePublished": "2026-12-17",
+      "abstract": abstract, "author": [{"@type": "Person", "name": "A. Adarsh Jagannath", "url": "https://github.com/AdarshJ173"}, {"@type": "Person", "name": "Prashlesh Pratap Singh"}, {"@type": "Person", "name": "Rushikesh Amol Mule"}], "datePublished": "2026-12-17",
       "url": SITE + "paper/", "encoding": {"@type": "MediaObject", "contentUrl": SITE + "paper/ritzrl-sqd-ieee.pdf",
                                           "encodingFormat": "application/pdf"},
       "isBasedOn": "https://github.com/AdarshJ173/ritzrl-sqd", "keywords": "sample-based quantum diagonalization, selected configuration interaction, heat-bath CI, ASCI, natural orbitals, IBM quantum hardware, reinforcement learning, pre-registration, N2"}
@@ -62,7 +62,7 @@ page = f"""<!doctype html>
 <meta name="description" content="{html.escape(abstract[:300])}">
 <link rel="canonical" href="{SITE}paper/">
 <meta name="citation_title" content="{html.escape(title)}">
-<meta name="citation_author" content="AdarshJ173">
+<meta name="citation_author" content="A. Adarsh Jagannath"><meta name="citation_author" content="Prashlesh Pratap Singh"><meta name="citation_author" content="Rushikesh Amol Mule">
 <meta name="citation_publication_date" content="2026/12/17">
 <meta name="citation_pdf_url" content="{SITE}paper/ritzrl-sqd-ieee.pdf">
 <meta name="citation_abstract_html_url" content="{SITE}paper/">
@@ -84,7 +84,7 @@ page = f"""<!doctype html>
 <main class="paper">
   <article>
     <h1>{html.escape(title)}</h1>
-    <p class="muted">AdarshJ173 · December 2026 · <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION.md">Pre-registration</a> (Tests 1 to 3), <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V4.md">V4</a>, <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V5.md">V5</a></p>
+    <p class="muted">A. Adarsh Jagannath, Prashlesh Pratap Singh, Rushikesh Amol Mule · December 2026 · <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION.md">Pre-registration</a> (Tests 1 to 3), <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V4.md">V4</a>, <a href="https://github.com/AdarshJ173/ritzrl-sqd/blob/main/PREREGISTRATION_V5.md">V5</a></p>
     <div class="pactions">
       <a class="pill" href="ritzrl-sqd-ieee.pdf" download>Download PDF</a>
       <button class="pill" id="copy-bib" type="button">Copy BibTeX</button>

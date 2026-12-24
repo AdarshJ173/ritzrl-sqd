@@ -4,7 +4,7 @@
 
 Which electron configurations should sample-based quantum diagonalization (SQD) keep? This repository holds five pre-registered tests of that choice, each checked against exact full configuration interaction (FCI) in the same active space. It is the code and data behind the paper *When Do Quantum Samples Help Selected Configuration Interaction? A Pre-Registered Benchmark of Learned, Perturbative and Natural-Orbital SQD* ([PDF](https://adarshj173.github.io/ritzrl-sqd/paper/ritzrl-sqd-ieee.pdf), sources in [paper/](paper/)).
 
-In short: three learned selectors failed; heat-bath CI already captures the screening saving. On real IBM hardware samples, refinement rules beat PT2 growth only at 80 strings. Natural orbitals built from the samples beat PT2 growth on six new N₂ bonds (1.146 against 1.479 mHa at 240 strings, with 22% of its lookups), but they missed the wall-clock target, and the quantum samples beat an equal-size classical start on only 2 of 6 bonds.
+In short: three learned selectors failed; heat-bath CI already captures the screening saving. On real IBM hardware samples, refinement rules beat PT2 growth only at 80 strings. Natural orbitals built from the samples beat PT2 growth on six new N₂ bonds (1.169 against 1.502 mHa at 240 strings, with 22% of its lookups), but they missed the wall-clock target, and the quantum samples beat an equal-size classical start on only 2 of 6 bonds.
 
 Errors are against FCI in the same active space, not experiment; "chemical accuracy" (1.6 mHa) is used only in that sense.
 
@@ -69,17 +69,19 @@ Heat-bath CI is never more than 0.29 mHa behind PT2 on either molecule, so there
 
 ## Test 5: natural orbitals built from the samples
 
+**Correction, 24 December 2026.** The exact reference energy we used for N₂ at 3.20 Å was 0.137 mHa too high, so every method's error at that bond was understated by 0.137 mHa and every six-bond N₂ mean by 0.023 mHa. The numbers here are corrected. Paired gains, pass counts, lookups and times do not change, because every method shared the reference. Also not said before: at stretched bonds these small subspaces mix spin states. On a 2.70 Å development bond the 240-string solutions had ⟨S²⟩ between 1.9 and 2.9, where a pure singlet has 0, so part of the apparent accuracy at long bonds comes from spin contamination. Raw files are unchanged; the correction is in results/v5/metrics/reference_correction.json. Checking every stored reference again found the same problem at two bonds of the first study: N₂ at 2.80 Å (0.095 mHa) and 3.00 Å (0.247 mHa). Every method's error in those two rows is understated by that amount. No pass or fail verdict uses them, since the held-out bonds stop at 2.40 Å; the raw tables are left as they were. The 16-orbital N₂ references were not part of this check. For C₂H₄ at 90° the lowest state is a triplet, so that reference is the lowest energy of any spin. Audit: results/audit/references.json.
+
 Grow 80 strings from the samples with PT2, take the natural orbitals of that subspace, rotate the circuit and draw 10,000 fresh shots in the new basis (a second circuit run, so 20,000 shots in all), then select again. A control repeats the whole pipeline with no rotation, with the same 20,000 shots and the same cost. Every stage is charged. Confirmatory set, run once from a frozen commit: six new N₂/cc-pVDZ bond lengths (1.22 to 3.20 Å) and zero-shot HF and CO (three geometries each), five independent draws each, 5% bit-flip readout noise.
 
 Mean error over 6 N₂ bonds × 5 draws (mHa), with lookups and wall seconds at 240 strings:
 
 | Method | 80 | 160 | 240 | Lookups at 240 | Seconds at 240 |
 |---|---|---|---|---|---|
-| PT2 growth | 11.250 | 3.982 | 1.479 | 12,545,280 | 31.6 |
-| Heat-bath growth | 13.921 | 4.815 | 2.435 | 319,200 | 16.4 |
-| Control (no rotation) + heat-bath + ASCI | 10.170 | 3.652 | 1.481 | 2.37M | 23.1 |
-| Natural orbitals + PT2 | 9.309 | 2.910 | 1.159 | 15,054,336 | 35.2 |
-| Natural orbitals + heat-bath + ASCI | 8.133 | 2.631 | 1.146 | 2.81M | 24.4 |
+| PT2 growth | 11.273 | 4.005 | 1.502 | 12,545,280 | 31.6 |
+| Heat-bath growth | 13.944 | 4.838 | 2.458 | 319,200 | 16.4 |
+| Control (no rotation) + heat-bath + ASCI | 10.193 | 3.675 | 1.504 | 2.37M | 23.1 |
+| Natural orbitals + PT2 | 9.332 | 2.933 | 1.182 | 15,054,336 | 35.2 |
+| Natural orbitals + heat-bath + ASCI | 8.156 | 2.654 | 1.169 | 2.81M | 24.4 |
 
 The natural-orbital method used 22% of PT2's lookups and 0.77 of its wall time; mean paired gain at 240 strings +0.333 mHa (95% interval +0.198 to +0.457). On HF and CO at 240 strings it reached 0.103 against PT2's 0.221 mHa. The no-rotation control matched the unrotated result for every selector, so the gain belongs to the basis.
 
@@ -137,3 +139,7 @@ python -m pytest -q tests/test_space_server.py tests/test_published_numbers.py
 ## Prior work this builds on
 
 GRPO on SQD subspace energy, per molecule (IBM, [arXiv 2612.18880](https://arxiv.org/abs/2612.18880)); transferable generative SQD trained by likelihood ([arXiv 2611.16080](https://arxiv.org/abs/2611.16080)); heat-bath CI (Holmes, Tubman and Umrigar, 2016); ASCI ([arXiv 1603.02686](https://arxiv.org/abs/1603.02686)); hardware samples from the SQD_Alain repository (Zenodo). This repository does not claim those ideas.
+
+## License
+
+[MIT](LICENSE). Bundled third-party files keep their own terms: Three.js and the web fonts in `docs/`, and `paper/IEEEtran.cls`.

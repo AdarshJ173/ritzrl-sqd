@@ -60,15 +60,17 @@ Run once from a frozen commit on six new N2/cc-pVDZ bond lengths (1.22 to 3.20
 Å) and zero-shot HF and CO (three geometries each), five independent draws
 each, 5% independent bit-flip readout noise.
 
+**Correction, 24 December 2026.** The exact reference energy we used for N2 at 3.20 Å was 0.137 mHa too high, so every method's error at that bond was understated by 0.137 mHa and every six-bond N2 mean by 0.023 mHa. The numbers here are corrected. Paired gains, pass counts, lookups and times do not change, because every method shared the reference. Also not said before: at stretched bonds these small subspaces mix spin states. On a 2.70 Å development bond the 240-string solutions had ⟨S²⟩ between 1.9 and 2.9, where a pure singlet has 0, so part of the apparent accuracy at long bonds comes from spin contamination. Raw files are unchanged; the correction is in results/v5/metrics/reference_correction.json. Checking every stored reference again found the same problem at two bonds of the first study: N₂ at 2.80 Å (0.095 mHa) and 3.00 Å (0.247 mHa). Every method's error in those two rows is understated by that amount. No pass or fail verdict uses them, since the held-out bonds stop at 2.40 Å; the raw tables are left as they were. The 16-orbital N₂ references were not part of this check. For C₂H₄ at 90° the lowest state is a triplet, so that reference is the lowest energy of any spin. Audit: results/audit/references.json.
+
 N2, mean error over 6 bonds x 5 draws (mHa):
 
 | Method | 80 | 160 | 240 | lookups at 240 | seconds at 240 |
 |---|---|---|---|---|---|
-| PT2 growth | 11.250 | 3.982 | 1.479 | 12,545,280 | 31.6 |
-| Heat-bath growth | 13.921 | 4.815 | 2.435 | 319,200 | 16.4 |
-| Control (no rotation) + heat-bath + ASCI | 10.170 | 3.652 | 1.481 | 2.37M | 23.1 |
-| Natural orbitals + PT2 | 9.309 | 2.910 | 1.159 | 15,054,336 | 35.2 |
-| Natural orbitals + heat-bath + ASCI | 8.133 | 2.631 | 1.146 | 2.81M | 24.4 |
+| PT2 growth | 11.273 | 4.005 | 1.502 | 12,545,280 | 31.6 |
+| Heat-bath growth | 13.944 | 4.838 | 2.458 | 319,200 | 16.4 |
+| Control (no rotation) + heat-bath + ASCI | 10.193 | 3.675 | 1.504 | 2.37M | 23.1 |
+| Natural orbitals + PT2 | 9.332 | 2.933 | 1.182 | 15,054,336 | 35.2 |
+| Natural orbitals + heat-bath + ASCI | 8.156 | 2.654 | 1.169 | 2.81M | 24.4 |
 
 At 240 strings the natural-orbital method used 22% of PT2's lookups and 0.77
 of its wall time. Mean paired gain over PT2 at 240: +0.333 mHa (95% interval
