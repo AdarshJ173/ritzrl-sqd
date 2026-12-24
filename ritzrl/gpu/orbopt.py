@@ -72,3 +72,42 @@ def alternate(H, K, rounds=4, steps=25, rule="hb", start=None, cost=None):
         if e < best[1]:
             best = (H, e, C, idx, U)
     return best, hist
+
+
+def orbital_hessian(H, g1, g2):
+    """Exact second derivative of the energy in the pair angles at fixed density matrices (the orbital block of a
+    second-order MCSCF step). Costs integral transformations only, no subspace solve. Returns (hessian, gradient)."""
+    n = H.h1.shape[0]; iu = torch.triu_indices(n, n, 1, device=H.dev); P = iu.shape[1]
+
+    def f(v):
+        k = torch.zeros(n, n, dtype=E.DT, device=H.dev).index_put((iu[0], iu[1]), v); k = k - k.T
+        U = torch.eye(n, dtype=E.DT, device=H.dev) + k + 0.5 * k @ k  # exp(kappa) to second order is enough here
+        h2 = H.h2
+        for _ in range(4):
+            h2 = torch.einsum("pqrs,pi->qrsi", h2, U)
+        return ((U.T @ H.h1 @ U) * g1).sum() + (h2 * g2).sum()
+
+    v = torch.zeros(P, dtype=E.DT, device=H.dev); g = torch.func.grad(f)
+    hes = torch.func.vmap(lambda t: torch.func.jvp(g, (v,), (t,))[1], chunk_size=32)(torch.eye(P, dtype=E.DT, device=H.dev))
+    return 0.5 * (hes + hes.T), g(v)
+
+
+def newton(H, e, C, idx, max_solves, floor=0.05, cap=0.3, cost=None, scale=1.0):
+    """Second-order orbital optimisation at fixed strings: one Hessian and one solve per step, with backtracking.
+    Negative curvature is followed downhill (|eigenvalue|). Returns (H, e, C, idx)."""
+    n = H.h1.shape[0]; iu = torch.triu_indices(n, n, 1, device=H.dev); used = 0
+    while used < max_solves:
+        g1, g2, _ = E.rdms(H, C, idx); B, g = orbital_hessian(H, g1, g2)
+        w, V = torch.linalg.eigh(B); step = -scale * V @ ((V.T @ g) / w.abs().clamp(min=floor)); step = step * min(1.0, cap / float(step.abs().max()))
+        t, ok = 1.0, False
+        while used < max_solves and t > 0.02:
+            k = torch.zeros(n, n, dtype=E.DT, device=H.dev); k[iu[0], iu[1]] = t * step; k = k - k.T
+            H2 = H.rotated(torch.linalg.matrix_exp(k)); e2, C2, _ = E.solve(H2, idx, (idx, C)); used += 1
+            if cost is not None:
+                cost["solves"] += 1
+            if e2 < e - 1e-10:
+                H, e, C, ok = H2, e2, C2, True; break
+            t *= 0.3
+        if not ok:
+            break
+    return H, e, C, idx
