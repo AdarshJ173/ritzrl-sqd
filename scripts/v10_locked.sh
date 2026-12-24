@@ -18,6 +18,3 @@ for i in 0 1 2 3 4 5; do run --data data/v9/test16.pkl --shard $i/6 --out result
 for i in 0 1 2 3 4 5; do run --data data/v9/qstart_test16.pkl --shard $i/6 --M 3 6 --extra 0 --out results/v10/locked_qstart.$i.json > /tmp/lockedq.$i.log 2>&1 & done; wait
 python scripts/v10_verdict.py --test 'results/v10/locked_test.*.json' --qstart 'results/v10/locked_qstart.*.json' --out results/v10/verdict.json | tee results/v10/verdict.txt
 echo "primary finished $(date -u)" >> results/v10/locked_started
-for i in 0; do run --data data/v9/test20.pkl --shard $i/1 --M 3 6 --extra 0 --out results/v10/locked_20.$i.json > /tmp/locked20.$i.log 2>&1 & done; wait
-python scripts/v10_verdict.py --test 'results/v10/locked_test.*.json' --qstart 'results/v10/locked_qstart.*.json' --big 'results/v10/locked_20.*.json' --out results/v10/verdict.json | tee results/v10/verdict.txt
-echo "finished $(date -u)" >> results/v10/locked_started

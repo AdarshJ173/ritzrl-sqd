@@ -61,7 +61,7 @@ Per case, the model value is the mean energy over the three seeds.
 A case missing from any arm is not silently dropped: it is named. Any miss in P1 or P2 is reported as the model failing its registered test. The locked set is run once.
 
 ## Code
-The whole run is `scripts/v10_locked.sh`; it refuses to start without the checksums, with uncommitted code, or a second time. If a shard crashes for a technical reason, only its
+The primary run is `scripts/v10_locked.sh` and the size check is `scripts/v10_locked20.sh`, after a backup; it refuses to start without the checksums, with uncommitted code, or a second time. If a shard crashes for a technical reason, only its
 missing cases are run again with the same code, and that is written down.
 Energies: `scripts/v10_test.py`. Verdicts: `scripts/v10_verdict.py`, committed before the locked molecules were built. The ablation (turning the orbitals with
 strings kept, against turning and re-choosing strings) is printed by the same script without a bar.
