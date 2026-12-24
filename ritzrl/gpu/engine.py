@@ -8,6 +8,7 @@ with E_m = E_pq + E_qp (E_pp on the diagonal).
 from __future__ import annotations
 
 import itertools
+import weakref
 
 import numpy as np
 import torch
@@ -75,6 +76,8 @@ class Tables:
 class Ham:
     """Hamiltonian of one molecule in one orbital basis (h1, h2 torch tensors, h2 in chemist notation)."""
 
+    _big = []
+
     def __init__(self, h1, h2, nel, dev="cuda", ecore=0.0, x=None):
         self.h1 = torch.as_tensor(h1, dtype=DT, device=dev); self.h2 = torch.as_tensor(h2, dtype=DT, device=dev)
         self.T = Tables.get(self.h1.shape[0], nel, dev)
@@ -102,7 +105,13 @@ class Ham:
             V = h2[T.pp, T.pq][:, T.pp, T.pq]
             hd = d[:, None] + d[None, :] + T.occ @ J @ T.occ.T
             self._full = (Hs, V, hd)
-        return self._full
+            if T.N > 5000:  # about 4 GB each at 20 orbitals: keep the last three and rebuild the others when asked. No effect on numbers
+                Ham._big = [w for w in Ham._big if w() is not None and w() is not self] + [weakref.ref(self)]
+                for w in Ham._big[:-3]:
+                    w()._full = None
+                Ham._big = Ham._big[-3:]
+        full = self._full
+        return full
 
 
 def e_tensor(T, idx):
