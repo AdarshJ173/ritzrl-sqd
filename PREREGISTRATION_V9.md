@@ -53,8 +53,8 @@ Per case, the model value is the mean energy over the three seeds.
 - S5: simulated quantum start. Step 1 grows from the 40 most frequent strings of a simulated LUCJ circuit (10,000 shots, 5% bit flips, sampler seed 7000)
   instead of Hartree-Fock. The primary rule for m = 3 and m = 6 on those runs. Simulated samples, not hardware.
 - S6: seconds spent in stage 4, reported without a bar. The locked run is split into shards that share one GPU, so its seconds are only comparable between arms, not absolute; clean seconds come from an unsharded development run.
-- S7: size transfer. On the first 6 family A and first 4 family B test molecules (list order) that have enough orbitals, 20 orbitals, published geometry, m = 3 and 6:
-  mean difference in the model's favour. Run only if the balance allows, and said so if not.
+- S7: size transfer. The same 32 molecules and both shapes in 20 orbitals (15,504 strings per spin, training stopped at 14 orbitals), m = 3 and 6, same rivals, same rule as the primary tests.
+  Molecules whose basis is too small for 20 orbitals are named and left out. Run after the primary set, only if the balance allows, and said so if not.
 
 ## What would count as failure
 A case missing from any arm is not silently dropped: it is named. Any miss in P1 or P2 is reported as the model failing its registered test. The locked set is run once.
