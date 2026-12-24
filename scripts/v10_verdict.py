@@ -29,9 +29,9 @@ def judge(rows, m, seeds=None):
 
 
 T = load(a.test); Q = load(a.qstart); B = load(a.big); out = dict(P1=judge(T, 3), P2=judge(T, 6), S1={m: judge(T, m) for m in (1, 2)})
-out["S2"] = {f: {m: judge([r for r in T if r["family"] == f], m) for m in (3, 6)} for f in "AB"}
+out["S2"] = {f: {m: judge([r for r in T if r["family"] == f], m) for m in (3, 6)} for f in "AB" if any(r["family"] == f for r in T)}
 out["by_scale"] = {str(s): {m: judge([r for r in T if r["scale"] == s], m) for m in (3, 6)} for s in sorted({r["scale"] for r in T})}
-out["S3"] = {j: {m: judge(T, m, j) for m in (3, 6)} for j in range(3)}; out["S3_passed"] = all(v[m]["mean_vs_best"] < 0 for v in out["S3"].values() for m in (3, 6))
+out["S3"] = {j: {m: judge(T, m, j) for m in (3, 6)} for j in range(sum(k.startswith("ritzrl") and k.endswith(":3") for k in T[0]["e"]))}; out["S3_passed"] = all(v[m]["mean_vs_best"] < 0 for v in out["S3"].values() for m in (3, 6))
 mm = lambda r, m: np.mean([v for k, v in r["e"].items() if k.startswith("ritzrl") and k.endswith(f":{m}")])  # noqa: E731
 sh = float(np.mean([mm(r, 6) < r["e"]["no3"] - 1e-9 for r in T])); out["S4"] = dict(share_below_no3=sh, mean=float(np.mean([(mm(r, 6) - r["e"]["no3"]) * 1000 for r in T])), passed=sh >= 0.70)
 out["context_vs_no1"] = {k: float(np.mean([(r["e"][k] - r["e"]["no1"]) * 1000 for r in T])) for k in T[0]["e"] if k in CONTEXT or k.endswith(":60")}
