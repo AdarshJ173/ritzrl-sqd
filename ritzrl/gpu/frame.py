@@ -11,12 +11,14 @@ heat-bath + ASCI.
 """
 from __future__ import annotations
 
+import numpy as np
 import torch
 from torch import nn
 
 from . import engine as E
 
 N_ODD, N_INV = 13, 17
+GAUGE = True
 SEED_DIPOLE = 0.05  # small non-zero start: by symmetry the energy is flat to first order along symmetry-breaking turns
 
 
@@ -25,7 +27,40 @@ def no_frame(H, C, idx):
     g1, _, _ = E.rdms(H, C, idx)
     A = E.orb_grad(H, C, idx)
     n, U = torch.linalg.eigh(g1); n, U = n.flip(0), U.flip(1)
-    return H.rotated(U), n, U.T @ A @ U, U
+    Hn = H.rotated(U)
+    if GAUGE:
+        Hn, R = l1_gauge(Hn, n); U = U @ R
+        n = ((R ** 2).T @ n)
+    return Hn, n, U.T @ A @ U, U
+
+
+def l1_gauge(H, n, sweeps=3, grid=30):
+    """Fix the angle inside every (near-)degenerate pair of natural orbitals by minimising sum |(pq|rs)|.
+
+    Natural orbitals are undefined inside a degenerate pair, so without this the starting frame is random there. Purely
+    classical and applied to the baseline as well as to the policy. Returns (H, U)."""
+    N = len(n); U = torch.eye(N, dtype=E.DT, device=n.device)
+    F = H.h1 + torch.einsum("pqrr,r->pq", H.h2, n) - 0.5 * torch.einsum("prqr,r->pq", H.h2, n); f = F.diagonal()
+    pairs = [(p, q) for p in range(N) for q in range(p + 1, min(p + 4, N))
+             if abs(float(n[p] - n[q])) < 0.02 * max(0.05, float(n[p] * (2 - n[p]))) + 2e-4 and abs(float(f[p] - f[q])) < 0.02]
+    if not pairs:
+        return H, U
+    h1, h2 = H.h1, H.h2; th = torch.linspace(-np.pi / 4, np.pi / 4, grid + 1, dtype=E.DT, device=n.device)
+    c, s = torch.cos(th), torch.sin(th)
+    for _ in range(sweeps):
+        moved = 0.0
+        for p, q in pairs:
+            R = torch.eye(N, dtype=E.DT, device=n.device).repeat(len(th), 1, 1)
+            R[:, p, p] = c; R[:, q, q] = c; R[:, p, q] = s; R[:, q, p] = -s
+            t = h2[None].expand(len(th), N, N, N, N)
+            for _ in range(4):
+                t = torch.einsum("bpqrs,bpi->bqrsi", t, R)
+            v = t.abs().sum((1, 2, 3, 4)); i = int(v.argmin())
+            if v[i] < v[grid // 2] - 1e-9:
+                h2 = t[i]; h1 = R[i].T @ h1 @ R[i]; U = U @ R[i]; moved = max(moved, abs(float(th[i])))
+        if moved < 1e-3:
+            break
+    return E.Ham(h1, h2, H.nel, H.dev, H.ecore, None if H.x is None else U.T @ H.x @ U), U
 
 
 def features(H, n, A):
