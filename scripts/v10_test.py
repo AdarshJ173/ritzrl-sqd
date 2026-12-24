@@ -40,8 +40,7 @@ for d in data:
             c = dict(solves=0); (o, t) = timed(lambda: orbopt.optimise(H, e, C, idx, steps=m, cost=c, max_solves=m, **kw)); record(f"{name}:{m}", o[0], c["solves"], t)
         for j, p in enumerate(pols):
             c = dict(solves=0)
-            with torch.no_grad():
-                (o, t) = timed(lambda: S.run(p, H, e, C, idx, m, c))
+            (o, t) = timed(lambda: S.run(p, H, e, C, idx, m, c))
             record(f"ritzrl{j}:{m}", o.H, c["solves"], t)
     if a.extra:
         for k in ("pt2", "hb"):
