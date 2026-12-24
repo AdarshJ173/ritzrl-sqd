@@ -5,7 +5,7 @@ from huggingface_hub import HfApi
 
 once = "--once" in sys.argv
 while True:
-    for folder in ("results/v9", "data/w411"):
+    for folder in ("results/v9", "results/v10", "data/w411"):
         if Path(folder).exists():
             try:
                 HfApi().upload_folder(folder_path=folder, repo_id="AAJ007/ritzrl-sqd-benchmarks", repo_type="dataset",
